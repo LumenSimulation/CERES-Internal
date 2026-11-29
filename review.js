@@ -207,7 +207,105 @@
     if ($("count-rejected")) $("count-rejected").textContent = records.filter((r) => r.status === "rejected").length.toString().padStart(2, "0");
   }
 
+
+  function ensureEmployeeButton() {
+    if (!$("create-employee")) {
+      const approveButton = $("approve");
+      if (!approveButton) return;
+      const button = document.createElement("button");
+      button.id = "create-employee";
+      button.type = "button";
+      button.textContent = "Create employee record";
+      button.style.cssText = "margin:10px 0 0 8px;padding:10px 14px;background:#376184;color:#fff;border:1px solid #58718a;border-radius:4px;cursor:pointer";
+      approveButton.insertAdjacentElement("afterend", button);
+      button.addEventListener("click", createEmployee);
+    }
+  }
+
+  async function createEmployee() {
+    if (busy) return;
+    const record = records.find((item) => item.id === selectedId);
+    if (!record) {
+      showMessage("Select an application first.", true);
+      return;
+    }
+    if (record.status !== "approved") {
+      showMessage("Only approved applicants can become employees.", true);
+      return;
+    }
+
+    busy = true;
+    showMessage("Checking employee records…");
+
+    // Prevent duplicate employee records for the same application.
+    const { data: existing, error: lookupError } = await client
+      .from("employees")
+      .select("id, employee_number")
+      .eq("application_id", record.id)
+      .maybeSingle();
+
+    if (lookupError) {
+      busy = false;
+      showMessage(`Could not check existing employee records: ${lookupError.message}`, true);
+      return;
+    }
+    if (existing) {
+      busy = false;
+      showMessage(`This application already has an employee record: ${existing.employee_number}.`);
+      return;
+    }
+
+    const department = $("assigned-dept")?.value || record.assignedDept || record.dept;
+    const clearanceText = $("clearance")?.value || record.clearance || "1";
+    const clearanceMatch = String(clearanceText).match(/[1-5]/);
+    const clearanceLevel = clearanceMatch ? Number(clearanceMatch[0]) : 1;
+
+    // Generate a unique, readable employee number. The database UNIQUE
+    // constraint remains the final protection against a duplicate.
+    const employeeNumber = `CERES-EMP-${Date.now().toString().slice(-8)}`;
+
+    const confirmed = window.confirm(
+      `Create an employee record for ${record.name}?\n\nEmployee number: ${employeeNumber}\nDepartment: ${department}\nClearance: Level ${String(clearanceLevel).padStart(2, "0")}\n\nThis does not create a login account.`
+    );
+    if (!confirmed) {
+      busy = false;
+      showMessage("Employee creation cancelled.");
+      return;
+    }
+
+    const { data: created, error: createError } = await client
+      .from("employees")
+      .insert({
+        application_id: record.id,
+        employee_number: employeeNumber,
+        character_name: record.name,
+        department,
+        position: record.position || null,
+        clearance_level: clearanceLevel,
+        employment_status: "active"
+      })
+      .select("id, employee_number")
+      .single();
+
+    busy = false;
+
+    if (createError) {
+      showMessage(`Could not create employee record: ${createError.message}`, true);
+      return;
+    }
+
+    showMessage(`Employee record created successfully: ${created.employee_number}. No login account has been created.`);
+    const button = $("create-employee");
+    if (button) {
+      button.disabled = true;
+      button.textContent = `Employee created · ${created.employee_number}`;
+      button.style.opacity = "0.65";
+      button.style.cursor = "default";
+    }
+  }
+
   function renderDetail() {
+    ensureEmployeeButton();
     const record = records.find((item) => item.id === selectedId);
     if ($("empty-state")) $("empty-state").hidden = !!record;
     if ($("detail-content")) $("detail-content").hidden = !record;
@@ -242,6 +340,12 @@
     }
     if ($("notes")) $("notes").value = record.notes || "";
     if ($("decision-message")) $("decision-message").textContent = record.email ? `Applicant contact: ${record.email}` : "";
+    const employeeButton = $("create-employee");
+    if (employeeButton) {
+      employeeButton.hidden = record.status !== "approved";
+      employeeButton.disabled = false;
+      employeeButton.textContent = "Create employee record";
+    }
   }
 
   function render() {
