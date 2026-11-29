@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090b0e">
+  <title>Research Archive | CERES Internal</title>
+  <link rel="stylesheet" href="library.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="dashboard.html">
+        <span class="mark">C</span>
+        <span><strong>CERES</strong><small>INTERNAL NETWORK</small></span>
+      </a>
+      <div class="side-label">WORKSPACE</div>
+      <a class="nav" href="dashboard.html">▦ <span>Dashboard</span></a>
+      <a class="nav active" href="library.html">▤ <span>Research library</span></a>
+      <a class="nav" href="#projects">◈ <span>Project catalogue</span></a>
+      <a class="nav" href="#incidents">▧ <span>Incident reports</span></a>
+      <a class="nav" href="#archives">▣ <span>Archives</span></a>
+      <div class="side-bottom">
+        <div class="secure"><i></i> INTERNAL SYSTEM<br><b>CONNECTION ENCRYPTED</b></div>
+        <small>TERMINAL BUILD 04.11.26</small>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div><span class="eyebrow">INTERNAL NETWORK / RECORDS MANAGEMENT</span><h1>Research Archive</h1></div>
+        <div class="top-right"><span class="clearance">CLEARANCE: <b>DEMO LEVEL 02</b></span><span class="avatar">ER</span></div>
+      </header>
+
+      <section class="notice">
+        <div class="notice-icon">!</div>
+        <div><strong>CONTROLLED RECORDS ENVIRONMENT</strong><p>All documents are subject to access classification. Unauthorized distribution or reproduction of internal records is prohibited.</p></div>
+        <span class="notice-code">SYS-NOTICE-004</span>
+      </section>
+
+      <section class="stats">
+        <div class="stat"><span>INDEXED RECORDS</span><b>1,284</b><small>Across all departments</small></div>
+        <div class="stat"><span>ACTIVE PROJECTS</span><b>036</b><small>Current research cycle</small></div>
+        <div class="stat"><span>PENDING REVIEW</span><b>012</b><small>Awaiting authorization</small></div>
+        <div class="stat"><span>RESTRICTED FILES</span><b>409</b><small>Elevated clearance required</small></div>
+      </section>
+
+      <section class="search-panel">
+        <div class="section-heading"><div><span class="eyebrow">RECORD RETRIEVAL</span><h2>Search the archive</h2></div><span class="index">INDEX / 01</span></div>
+        <div class="search-row">
+          <label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Search by title, project ID, department, or keyword..."></label>
+          <select id="category" aria-label="Filter by record type">
+            <option value="all">All record types</option><option value="project">Project files</option><option value="experiment">Experiment records</option><option value="incident">Incident reports</option><option value="archive">Archived documents</option>
+          </select>
+          <select id="department" aria-label="Filter by department">
+            <option value="all">All departments</option><option value="BIO">Biological Research</option><option value="CHEM">Chemical Research</option><option value="ENG">Engineering</option><option value="COMP">Computational Research</option><option value="ADMIN">Administration</option>
+          </select>
+        </div>
+        <div class="search-foot"><span id="result-count">Showing 6 indexed records</span><span>QUERY LOGGING ENABLED</span></div>
+      </section>
+
+      <section id="projects" class="records-section">
+        <div class="section-heading"><div><span class="eyebrow">CENTRAL INDEX</span><h2>Available records</h2></div><button class="text-button" id="reset">RESET FILTERS ↺</button></div>
+        <div class="records" id="records">
+          <article class="record" data-type="project" data-dept="BIO" data-search="CERES BIO 001 perpetual vessel liquid replication biological project">
+            <div class="record-top"><span class="type">PROJECT FILE</span><span class="status active-status">ACTIVE</span></div>
+            <div class="record-id">CERES-BIO-001</div><h3>Perpetual Vessel</h3>
+            <p>Investigation into a vessel exhibiting continuous reproduction of introduced liquid material.</p>
+            <div class="record-meta"><span>BIOLOGICAL RESEARCH</span><span>UPDATED 11.18.26</span></div>
+            <button class="open-record" data-record="bio001">OPEN RECORD <span>↗</span></button>
+          </article>
+          <article class="record" data-type="experiment" data-dept="CHEM" data-search="CERES CHEM 014 solvent reaction threshold chemical experiment">
+            <div class="record-top"><span class="type">EXPERIMENT RECORD</span><span class="status review-status">UNDER REVIEW</span></div>
+            <div class="record-id">CERES-CHEM-014</div><h3>Reaction Threshold Analysis</h3>
+            <p>Controlled observation series examining anomalous reaction thresholds in a sealed sample.</p>
+            <div class="record-meta"><span>CHEMICAL RESEARCH</span><span>UPDATED 10.29.26</span></div>
+            <button class="open-record" data-record="chem014">OPEN RECORD <span>↗</span></button>
+          </article>
+          <article class="record" data-type="project" data-dept="ENG" data-search="CERES ENG 006 structural resonance chamber engineering">
+            <div class="record-top"><span class="type">PROJECT FILE</span><span class="status active-status">ACTIVE</span></div>
+            <div class="record-id">CERES-ENG-006</div><h3>Resonance Chamber</h3>
+            <p>Development of an isolated testing environment for sustained structural resonance.</p>
+            <div class="record-meta"><span>ENGINEERING</span><span>UPDATED 09.04.26</span></div>
+            <button class="open-record" data-record="eng006">OPEN RECORD <span>↗</span></button>
+          </article>
+          <article id="incidents" class="record" data-type="incident" data-dept="COMP" data-search="CERES COMP 003 unprompted process incident computational">
+            <div class="record-top"><span class="type">INCIDENT REPORT</span><span class="status closed-status">CLOSED</span></div>
+            <div class="record-id">CERES-COMP-003</div><h3>Unprompted Process Execution</h3>
+            <p>Internal report concerning process activity outside scheduled computational testing.</p>
+            <div class="record-meta"><span>COMPUTATIONAL RESEARCH</span><span>UPDATED 08.22.26</span></div>
+            <button class="open-record" data-record="comp003">OPEN RECORD <span>↗</span></button>
+          </article>
+          <article id="archives" class="record" data-type="archive" data-dept="ADMIN" data-search="CERES ADMIN 1987 founding charter historical archive">
+            <div class="record-top"><span class="type">ARCHIVED DOCUMENT</span><span class="status archived-status">ARCHIVED</span></div>
+            <div class="record-id">CERES-ADMIN-1987</div><h3>Founding Charter — Extract</h3>
+            <p>Selected portions of the original organizational charter. Several sections remain withheld.</p>
+            <div class="record-meta"><span>ADMINISTRATION</span><span>ARCHIVED 06.12.87</span></div>
+            <button class="open-record" data-record="admin1987">OPEN RECORD <span>↗</span></button>
+          </article>
+          <article class="record restricted" data-type="incident" data-dept="BIO" data-search="CERES BIO 000 restricted incident withheld">
+            <div class="record-top"><span class="type">RESTRICTED RECORD</span><span class="status restricted-status">LEVEL 04+</span></div>
+            <div class="record-id">CERES-BIO-000</div><h3>Record Title Withheld</h3>
+            <p>Record metadata is partially available. Contents require elevated authorization.</p>
+            <div class="record-meta"><span>BIOLOGICAL RESEARCH</span><span>ACCESS LIMITED</span></div>
+            <button class="open-record" data-record="restricted">REQUEST ACCESS <span>↗</span></button>
+          </article>
+        </div>
+        <div id="empty" class="empty" hidden>NO MATCHING RECORDS FOUND.<small>Adjust your query or reset the filters.</small></div>
+      </section>
+
+      <footer><span>CERES INTERNAL RECORDS SYSTEM</span><span>SESSION: DEMONSTRATION ENVIRONMENT · ALL DATA FICTIONAL</span></footer>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="modal-close" id="close-modal" aria-label="Close">×</button>
+      <span class="eyebrow" id="modal-type">RECORD PREVIEW</span>
+      <div class="modal-id" id="modal-id"></div>
+      <h2 id="modal-title">Record title</h2>
+      <div class="modal-rule"></div>
+      <div class="field"><span>CLASSIFICATION</span><b id="modal-class">INTERNAL / LEVEL 02</b></div>
+      <div class="field"><span>RECORD STATUS</span><b id="modal-status">ACTIVE</b></div>
+      <p id="modal-description"></p>
+      <div class="redaction">[ ADDITIONAL DOCUMENT CONTENT WITHHELD IN THIS PREVIEW ]</div>
+      <div class="modal-foot">PREVIEW ONLY · AUTHORIZED ACCESS REQUIRED FOR FULL DOCUMENT</div>
+    </div>
+  </div>
+  <script src="library.js"></script>
+</body>
+</html>
