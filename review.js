@@ -1,3 +1,4 @@
+
 // CERES Personnel Review — Supabase-connected administrator review system.
 // Requires supabase-config.js and the Supabase JS v2 CDN script to load before this file.
 
@@ -5,6 +6,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
+
   const statusText = (status) => ({
     pending: "IN REVIEW",
     approved: "APPROVED",
@@ -13,7 +15,11 @@
   }[status] || status || "UNKNOWN");
 
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
   }[char]));
 
   const configUrl = window.CERES_SUPABASE_URL;
@@ -28,6 +34,7 @@
 
   function showMessage(message, isError = false) {
     const target = $("decision-message");
+
     if (target) {
       target.textContent = message;
       target.style.color = isError ? "#ff7777" : "";
@@ -41,6 +48,7 @@
 
     const screen = document.createElement("div");
     screen.className = "ceres-login-screen";
+
     screen.innerHTML = `
       <style>
         .ceres-login-screen{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;background:#0b1420;color:#e8edf2;font-family:Arial,sans-serif}
@@ -54,23 +62,31 @@
         .ceres-login-card button:disabled{opacity:.6;cursor:wait}
         .ceres-login-error{min-height:20px;margin-top:14px;color:#ff8585;font-size:13px}
       </style>
+
       <form class="ceres-login-card" id="ceres-login-form">
         <div class="eyebrow">CERES INTERNAL NETWORK · PERSONNEL DIVISION</div>
         <h1>Administrator sign-in</h1>
         <p>Authorized CERES personnel only. Sign in using your registered CERES administrator account.</p>
+
         <label for="ceres-login-email">Account email</label>
         <input id="ceres-login-email" type="email" autocomplete="username" required>
+
         <label for="ceres-login-password">Password</label>
         <input id="ceres-login-password" type="password" autocomplete="current-password" required>
+
         <button id="ceres-login-submit" type="submit">Authenticate</button>
         <div class="ceres-login-error" id="ceres-login-error" role="alert">${escapeHtml(message)}</div>
-      </form>`;
+      </form>
+    `;
+
     document.body.appendChild(screen);
 
     $("ceres-login-form").addEventListener("submit", async (event) => {
       event.preventDefault();
+
       const button = $("ceres-login-submit");
       const errorBox = $("ceres-login-error");
+
       button.disabled = true;
       button.textContent = "Authenticating…";
       errorBox.textContent = "";
@@ -89,28 +105,38 @@
 
       currentUser = data.user;
       screen.remove();
+
       setApplicationPageVisible(true);
       addLogoutControl();
+
       await loadApplications();
     });
   }
 
   function addLogoutControl() {
     if (document.getElementById("ceres-logout")) return;
+
     const button = document.createElement("button");
     button.id = "ceres-logout";
     button.type = "button";
     button.textContent = "Sign out";
+
     button.style.cssText = "position:fixed;right:18px;top:14px;z-index:1000;padding:9px 14px;background:#263d53;color:#fff;border:1px solid #58718a;border-radius:4px;cursor:pointer";
+
     button.addEventListener("click", async () => {
       await client.auth.signOut();
+
       currentUser = null;
       records = [];
+
       button.remove();
+
       const main = document.querySelector("main");
       if (main) main.style.visibility = "hidden";
+
       buildLoginScreen();
     });
+
     document.body.appendChild(button);
   }
 
@@ -141,6 +167,7 @@
 
   async function loadApplications() {
     showMessage("Loading applications…");
+
     const { data, error } = await client
       .from("personnel_applications")
       .select("*")
@@ -149,17 +176,20 @@
     if (error) {
       records = [];
       render();
+
       showMessage(
         error.code === "42501"
           ? "Your account could not access the personnel records. Confirm that this account is listed in ceres_admins."
           : `Could not load applications: ${error.message}`,
         true
       );
+
       return;
     }
 
     records = (data || []).map(toRecord);
     selectedId = records[0]?.id || null;
+
     render();
     addLogoutControl();
 
@@ -176,9 +206,11 @@
 
     const query = ($("search")?.value || "").toLowerCase();
     const filter = $("filter")?.value || "all";
+
     const filtered = records.filter((record) => {
       const matchesStatus = filter === "all" || record.status === filter;
       const searchable = `${record.name} ${record.displayId} ${record.dept} ${record.email}`.toLowerCase();
+
       return matchesStatus && searchable.includes(query);
     });
 
@@ -190,7 +222,8 @@
             <span class="pill ${escapeHtml(record.status)}">${escapeHtml(statusText(record.status))}</span>
           </div>
           <div class="app-meta">${escapeHtml(record.displayId)} &nbsp;·&nbsp; ${escapeHtml(record.dept)}</div>
-        </button>`).join("")
+        </button>
+      `).join("")
       : '<div class="empty"><b>No matching records</b><p>Try changing the search or status filter.</p></div>';
 
     listElement.querySelectorAll(".app-item").forEach((button) => {
@@ -200,48 +233,68 @@
       });
     });
 
-    if ($("queue-total")) $("queue-total").textContent = `${records.length.toString().padStart(2, "0")} RECORDS`;
-    if ($("count-pending")) $("count-pending").textContent = records.filter((r) => r.status === "pending").length.toString().padStart(2, "0");
-    if ($("count-approved")) $("count-approved").textContent = records.filter((r) => r.status === "approved").length.toString().padStart(2, "0");
-    if ($("count-revision")) $("count-revision").textContent = records.filter((r) => r.status === "revision_requested").length.toString().padStart(2, "0");
-    if ($("count-rejected")) $("count-rejected").textContent = records.filter((r) => r.status === "rejected").length.toString().padStart(2, "0");
+    if ($("queue-total")) {
+      $("queue-total").textContent = `${records.length.toString().padStart(2, "0")} RECORDS`;
+    }
+
+    if ($("count-pending")) {
+      $("count-pending").textContent = records.filter((r) => r.status === "pending").length.toString().padStart(2, "0");
+    }
+
+    if ($("count-approved")) {
+      $("count-approved").textContent = records.filter((r) => r.status === "approved").length.toString().padStart(2, "0");
+    }
+
+    if ($("count-revision")) {
+      $("count-revision").textContent = records.filter((r) => r.status === "revision_requested").length.toString().padStart(2, "0");
+    }
+
+    if ($("count-rejected")) {
+      $("count-rejected").textContent = records.filter((r) => r.status === "rejected").length.toString().padStart(2, "0");
+    }
   }
 
+  function ensureEmployeeButton() {
+    const approveButton = $("approve");
+    if (!approveButton) return;
 
- 
-function ensureEmployeeButton() {
-  const approveButton = $("approve");
-  if (!approveButton) return;
+    if (!$("create-employee")) {
+      const button = document.createElement("button");
 
-  if (!$("create-employee")) {
-    const button = document.createElement("button");
-    button.id = "create-employee";
-    button.type = "button";
-    button.textContent = "Create employee record";
-    button.style.cssText = "margin:10px 0 0 8px;padding:10px 14px;background:#376184;color:#fff;border:1px solid #58718a;border-radius:4px;cursor:pointer";
-    approveButton.insertAdjacentElement("afterend", button);
-    button.addEventListener("click", createEmployee);
+      button.id = "create-employee";
+      button.type = "button";
+      button.textContent = "Create employee record";
+      button.style.cssText = "margin:10px 0 0 8px;padding:10px 14px;background:#376184;color:#fff;border:1px solid #58718a;border-radius:4px;cursor:pointer";
+
+      approveButton.insertAdjacentElement("afterend", button);
+      button.addEventListener("click", createEmployee);
+    }
+
+    if (!$("send-invitation")) {
+      const button = document.createElement("button");
+
+      button.id = "send-invitation";
+      button.type = "button";
+      button.textContent = "Send employee invitation";
+      button.style.cssText = "margin:10px 0 0 8px;padding:10px 14px;background:#783d46;color:#fff;border:1px solid #a45b65;border-radius:4px;cursor:pointer";
+
+      $("create-employee").insertAdjacentElement("afterend", button);
+
+      button.addEventListener("click", sendEmployeeInvitation);
+      button.hidden = true;
+    }
   }
-
-  if (!$("send-invitation")) {
-    const button = document.createElement("button");
-    button.id = "send-invitation";
-    button.type = "button";
-    button.textContent = "Send employee invitation";
-    button.style.cssText = "margin:10px 0 0 8px;padding:10px 14px;background:#783d46;color:#fff;border:1px solid #a45b65;border-radius:4px;cursor:pointer";
-    $("create-employee").insertAdjacentElement("afterend", button);
-    button.addEventListener("click", sendEmployeeInvitation);
-    button.hidden = true;
-  }
-}
 
   async function createEmployee() {
     if (busy) return;
+
     const record = records.find((item) => item.id === selectedId);
+
     if (!record) {
       showMessage("Select an application first.", true);
       return;
     }
+
     if (record.status !== "approved") {
       showMessage("Only approved applicants can become employees.", true);
       return;
@@ -250,7 +303,6 @@ function ensureEmployeeButton() {
     busy = true;
     showMessage("Checking employee records…");
 
-    // Prevent duplicate employee records for the same application.
     const { data: existing, error: lookupError } = await client
       .from("employees")
       .select("id, employee_number")
@@ -262,6 +314,7 @@ function ensureEmployeeButton() {
       showMessage(`Could not check existing employee records: ${lookupError.message}`, true);
       return;
     }
+
     if (existing) {
       busy = false;
       showMessage(`This application already has an employee record: ${existing.employee_number}.`);
@@ -273,13 +326,12 @@ function ensureEmployeeButton() {
     const clearanceMatch = String(clearanceText).match(/[1-5]/);
     const clearanceLevel = clearanceMatch ? Number(clearanceMatch[0]) : 1;
 
-    // Generate a unique, readable employee number. The database UNIQUE
-    // constraint remains the final protection against a duplicate.
     const employeeNumber = `CERES-EMP-${Date.now().toString().slice(-8)}`;
 
     const confirmed = window.confirm(
       `Create an employee record for ${record.name}?\n\nEmployee number: ${employeeNumber}\nDepartment: ${department}\nClearance: Level ${String(clearanceLevel).padStart(2, "0")}\n\nThis does not create a login account.`
     );
+
     if (!confirmed) {
       busy = false;
       showMessage("Employee creation cancelled.");
@@ -308,7 +360,9 @@ function ensureEmployeeButton() {
     }
 
     showMessage(`Employee record created successfully: ${created.employee_number}. No login account has been created.`);
+
     const button = $("create-employee");
+
     if (button) {
       button.disabled = true;
       button.textContent = `Employee created · ${created.employee_number}`;
@@ -338,10 +392,12 @@ function ensureEmployeeButton() {
 
     if (lookupError || !employee) {
       busy = false;
+
       showMessage(
         lookupError ? lookupError.message : "Create the employee record first.",
         true
       );
+
       return;
     }
 
@@ -373,14 +429,14 @@ function ensureEmployeeButton() {
       return;
     }
 
-    showMessage(
-      `Invitation sent successfully to ${record.email}.`
-    );
+    showMessage(`Invitation sent successfully to ${record.email}.`);
   }
 
   function renderDetail() {
     ensureEmployeeButton();
+
     const record = records.find((item) => item.id === selectedId);
+
     if ($("empty-state")) $("empty-state").hidden = !!record;
     if ($("detail-content")) $("detail-content").hidden = !record;
 
@@ -395,33 +451,48 @@ function ensureEmployeeButton() {
     $("detail-status").className = `status ${record.status}`;
     $("detail-ref").textContent = record.displayId;
     $("candidate-name").textContent = record.name;
-    $("avatar").textContent = record.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+
+    $("avatar").textContent = record.name
+      .split(/\s+/)
+      .map((part) => part[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
+
     $("candidate-meta").textContent = `AGE ${record.age}  ·  ${record.dept}`;
     $("candidate-dept").textContent = record.dept;
     $("candidate-position").textContent = record.position;
     $("candidate-background").textContent = record.background;
     $("candidate-skills").textContent = record.skills;
     $("candidate-reason").textContent = record.reason;
-    if ($("assigned-dept")) $("assigned-dept").value = record.assignedDept || record.dept;
+
+    if ($("assigned-dept")) {
+      $("assigned-dept").value = record.assignedDept || record.dept;
+    }
 
     if ($("clearance")) {
       const clearanceOptions = [...$("clearance").options];
+
       const matchingOption = clearanceOptions.find((option) => {
         const match = String(option.value || option.textContent).match(/[1-5]/);
         return match && Number(match[0]) === Number(record.clearance || 1);
       });
-      $("clearance").value = matchingOption ? matchingOption.value : clearanceOptions[0]?.value || "";
+
+      $("clearance").value = matchingOption
+        ? matchingOption.value
+        : clearanceOptions[0]?.value || "";
     }
+
     if ($("notes")) $("notes").value = record.notes || "";
-    if ($("decision-message")) $("decision-message").textContent = record.email ? `Applicant contact: ${record.email}` : "";
-    const employeeButton = $("create-employee");
-    if (employeeButton) {
-      employeeButton.hidden = record.status !== "approved";
-      employeeButton.disabled = false;
-      employeeButton.textContent = "Create employee record";
+
+    if ($("decision-message")) {
+      $("decision-message").textContent = record.email
+        ? `Applicant contact: ${record.email}`
+        : "";
     }
-  }
+
     const employeeButton = $("create-employee");
+
     if (employeeButton) {
       employeeButton.hidden = record.status !== "approved";
       employeeButton.disabled = false;
@@ -429,6 +500,7 @@ function ensureEmployeeButton() {
     }
 
     const invitationButton = $("send-invitation");
+
     if (invitationButton) {
       invitationButton.hidden = record.status !== "approved";
       invitationButton.disabled = false;
@@ -437,14 +509,15 @@ function ensureEmployeeButton() {
   }
 
   function render() {
-  function render() {
     renderList();
     renderDetail();
   }
 
   async function decide(status) {
     if (busy) return;
+
     const record = records.find((item) => item.id === selectedId);
+
     if (!record) {
       showMessage("Select an application first.", true);
       return;
@@ -456,15 +529,25 @@ function ensureEmployeeButton() {
     const clearanceLevel = clearanceMatch ? Number(clearanceMatch[0]) : 1;
     const notes = $("notes")?.value || "";
 
-    if (status === "approved" && !window.confirm(`Approve ${record.name} for ${department} at Clearance Level ${clearanceLevel}?`)) return;
-    if (status === "rejected" && !window.confirm(`Reject the application from ${record.name}?`)) return;
+    if (
+      status === "approved" &&
+      !window.confirm(`Approve ${record.name} for ${department} at Clearance Level ${clearanceLevel}?`)
+    ) return;
+
+    if (
+      status === "rejected" &&
+      !window.confirm(`Reject the application from ${record.name}?`)
+    ) return;
 
     busy = true;
     showMessage("Saving decision…");
 
     const { error: updateError } = await client
       .from("personnel_applications")
-      .update({ status, reviewed_at: new Date().toISOString() })
+      .update({
+        status,
+        reviewed_at: new Date().toISOString()
+      })
       .eq("id", record.id);
 
     if (updateError) {
@@ -487,11 +570,15 @@ function ensureEmployeeButton() {
     record.assignedDept = department;
     record.clearance = String(clearanceLevel);
     record.notes = notes;
+
     render();
     busy = false;
 
     if (historyError) {
-      showMessage(`The application status was updated, but the review history could not be saved: ${historyError.message}`, true);
+      showMessage(
+        `The application status was updated, but the review history could not be saved: ${historyError.message}`,
+        true
+      );
     } else {
       showMessage(`Decision saved to Supabase: ${statusText(status)}. No employee account has been created.`);
     }
@@ -499,19 +586,23 @@ function ensureEmployeeButton() {
 
   async function start() {
     const main = document.querySelector("main");
+
     if (main) main.style.visibility = "hidden";
 
     if (!configUrl || !configKey || configKey === "PASTE_YOUR_SUPABASE_KEY_HERE") {
       buildLoginScreen("Supabase configuration is missing. Check supabase-config.js.");
       return;
     }
+
     if (!supabaseLibrary?.createClient) {
       buildLoginScreen("The Supabase library did not load. Check the script order in review.html.");
       return;
     }
 
     client = supabaseLibrary.createClient(configUrl, configKey);
+
     const { data, error } = await client.auth.getSession();
+
     if (error) {
       buildLoginScreen(`Could not check your session: ${error.message}`);
       return;
@@ -529,8 +620,10 @@ function ensureEmployeeButton() {
       if (!session?.user && currentUser) {
         currentUser = null;
         records = [];
+
         setApplicationPageVisible(false);
         document.getElementById("ceres-logout")?.remove();
+
         buildLoginScreen();
       }
     });
@@ -538,6 +631,7 @@ function ensureEmployeeButton() {
 
   $("search")?.addEventListener("input", renderList);
   $("filter")?.addEventListener("change", renderList);
+
   $("approve")?.addEventListener("click", () => decide("approved"));
   $("revision")?.addEventListener("click", () => decide("revision_requested"));
   $("reject")?.addEventListener("click", () => decide("rejected"));
