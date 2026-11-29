@@ -1,48 +1,356 @@
-// CERES Personnel Review — demonstration records only.
-// Decisions are stored in this browser's local storage for prototype testing.
-const starter = [
- {id:"CERES-APP-001",name:"Mara Ellison",age:"29",dept:"Biological Research",position:"Research Assistant",background:"BSc in molecular biology. Previously worked as a laboratory technician at a private materials research facility.",skills:"Sample handling, laboratory documentation, microscopy, controlled-environment procedures.",reason:"Seeking a research position where unusual biological phenomena can be studied under rigorous containment and documentation standards.",status:"pending"},
- {id:"CERES-APP-002",name:"Daniel Voss",age:"34",dept:"Engineering",position:"Systems Technician",background:"Technical diploma in electrical systems. Five years maintaining industrial monitoring equipment.",skills:"Sensor calibration, fault isolation, equipment maintenance, technical reporting.",reason:"Interested in applying practical engineering experience to complex experimental infrastructure.",status:"pending"},
- {id:"CERES-APP-003",name:"Iris Calder",age:"26",dept:"Computational Research",position:"Junior Analyst",background:"Computer science graduate with internship experience in simulation software development.",skills:"Python, data analysis, simulation testing, version control.",reason:"Wishes to contribute to computational modelling and the analysis of anomalous system behaviour.",status:"approved"}
-];
-let records;
-try { records = JSON.parse(localStorage.getItem("ceresReviewRecords")) || starter; } catch(e) { records = starter; }
-let selectedId = records[0]?.id || null;
-const $ = id => document.getElementById(id);
-const statusText = s => ({pending:"IN REVIEW",approved:"APPROVED",revision:"REVISION REQUESTED",rejected:"REJECTED"}[s] || s);
-function save(){ localStorage.setItem("ceresReviewRecords", JSON.stringify(records)); }
-function renderList(){
- const q=$("search").value.toLowerCase(), f=$("filter").value;
- const list=records.filter(r=>(f==="all"||r.status===f)&&(`${r.name} ${r.id} ${r.dept}`).toLowerCase().includes(q));
- $("application-list").innerHTML=list.length?list.map(r=>`<button class="app-item ${r.id===selectedId?"selected":""}" data-id="${r.id}"><div class="app-top"><span class="app-name">${r.name}</span><span class="pill ${r.status}">${statusText(r.status)}</span></div><div class="app-meta">${r.id} &nbsp;·&nbsp; ${r.dept}</div></button>`).join(""):'<div class="empty"><b>No matching records</b><p>Try changing the search or status filter.</p></div>';
- document.querySelectorAll(".app-item").forEach(b=>b.addEventListener("click",()=>{selectedId=b.dataset.id;render();}));
- $("queue-total").textContent=`${records.length.toString().padStart(2,"0")} RECORDS`;
- $("count-pending").textContent=records.filter(r=>r.status==="pending").length.toString().padStart(2,"0");
- $("count-approved").textContent=records.filter(r=>r.status==="approved").length.toString().padStart(2,"0");
- $("count-revision").textContent=records.filter(r=>r.status==="revision").length.toString().padStart(2,"0");
- $("count-rejected").textContent=records.filter(r=>r.status==="rejected").length.toString().padStart(2,"0");
-}
-function renderDetail(){
- const r=records.find(x=>x.id===selectedId);
- $("empty-state").hidden=!!r; $("detail-content").hidden=!r;
- if(!r){$("detail-title").textContent="Select an application";$("detail-status").textContent="NO SELECTION";return;}
- $("detail-title").textContent=r.name;$("detail-status").textContent=statusText(r.status);$("detail-status").className=`status ${r.status}`;
- $("detail-ref").textContent=r.id;$("candidate-name").textContent=r.name;$("avatar").textContent=r.name.split(" ").map(x=>x[0]).join("").slice(0,2);
- $("candidate-meta").textContent=`AGE ${r.age}  ·  ${r.dept}`;$("candidate-dept").textContent=r.dept;$("candidate-position").textContent=r.position||"Not specified";
- $("candidate-background").textContent=r.background;$("candidate-skills").textContent=r.skills;$("candidate-reason").textContent=r.reason;
- $("assigned-dept").value=r.assignedDept||r.dept;$("clearance").value=r.clearance||"Level 01";$("notes").value=r.notes||"";
- $("decision-message").textContent=r.decisionNote||"";
-}
-function render(){renderList();renderDetail();}
-function decide(status){
- const r=records.find(x=>x.id===selectedId);if(!r)return;
- r.status=status;r.assignedDept=$("assigned-dept").value;r.clearance=$("clearance").value;r.notes=$("notes").value;
- r.decisionNote=`Decision recorded locally: ${statusText(status)}.`;
- if(status==="approved"&&!r.employeeId){r.employeeId="CERES-PENDING-ID";}
- save();render();$("decision-message").textContent="Demo decision saved in this browser only. No applicant notification or employee account was created.";
-}
-$("search").addEventListener("input",renderList);$("filter").addEventListener("change",renderList);
-$("approve").addEventListener("click",()=>decide("approved"));
-$("revision").addEventListener("click",()=>decide("revision"));
-$("reject").addEventListener("click",()=>decide("rejected"));
-render();
+// CERES Personnel Review — Supabase-connected administrator review system.
+// Requires supabase-config.js and the Supabase JS v2 CDN script to load before this file.
+
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const statusText = (status) => ({
+    pending: "IN REVIEW",
+    approved: "APPROVED",
+    revision_requested: "REVISION REQUESTED",
+    rejected: "REJECTED"
+  }[status] || status || "UNKNOWN");
+
+  const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[char]));
+
+  const configUrl = window.CERES_SUPABASE_URL;
+  const configKey = window.CERES_SUPABASE_KEY;
+  const supabaseLibrary = window.supabase;
+
+  let client = null;
+  let currentUser = null;
+  let records = [];
+  let selectedId = null;
+  let busy = false;
+
+  function showMessage(message, isError = false) {
+    const target = $("decision-message");
+    if (target) {
+      target.textContent = message;
+      target.style.color = isError ? "#ff7777" : "";
+    } else {
+      window.alert(message);
+    }
+  }
+
+  function buildLoginScreen(message = "") {
+    document.querySelectorAll(".ceres-login-screen").forEach((node) => node.remove());
+
+    const screen = document.createElement("div");
+    screen.className = "ceres-login-screen";
+    screen.innerHTML = `
+      <style>
+        .ceres-login-screen{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;background:#0b1420;color:#e8edf2;font-family:Arial,sans-serif}
+        .ceres-login-card{width:min(440px,100%);padding:32px;background:#142438;border:1px solid #36516b;border-radius:10px;box-shadow:0 18px 60px #0008}
+        .ceres-login-card .eyebrow{font-size:11px;letter-spacing:2px;color:#8ca9c4;margin-bottom:12px}
+        .ceres-login-card h1{font-size:24px;margin:0 0 8px}
+        .ceres-login-card p{color:#b8c5d2;line-height:1.5;font-size:14px}
+        .ceres-login-card label{display:block;margin:18px 0 7px;font-size:12px;color:#cbd6e0}
+        .ceres-login-card input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #49627a;border-radius:5px;background:#0d1927;color:#fff;font-size:15px}
+        .ceres-login-card button{width:100%;margin-top:22px;padding:12px;border:0;border-radius:5px;background:#376184;color:#fff;font-weight:bold;cursor:pointer}
+        .ceres-login-card button:disabled{opacity:.6;cursor:wait}
+        .ceres-login-error{min-height:20px;margin-top:14px;color:#ff8585;font-size:13px}
+      </style>
+      <form class="ceres-login-card" id="ceres-login-form">
+        <div class="eyebrow">CERES INTERNAL NETWORK · PERSONNEL DIVISION</div>
+        <h1>Administrator sign-in</h1>
+        <p>Authorized CERES personnel only. Sign in using your registered CERES administrator account.</p>
+        <label for="ceres-login-email">Account email</label>
+        <input id="ceres-login-email" type="email" autocomplete="username" required>
+        <label for="ceres-login-password">Password</label>
+        <input id="ceres-login-password" type="password" autocomplete="current-password" required>
+        <button id="ceres-login-submit" type="submit">Authenticate</button>
+        <div class="ceres-login-error" id="ceres-login-error" role="alert">${escapeHtml(message)}</div>
+      </form>`;
+    document.body.appendChild(screen);
+
+    $("ceres-login-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = $("ceres-login-submit");
+      const errorBox = $("ceres-login-error");
+      button.disabled = true;
+      button.textContent = "Authenticating…";
+      errorBox.textContent = "";
+
+      const { data, error } = await client.auth.signInWithPassword({
+        email: $("ceres-login-email").value.trim(),
+        password: $("ceres-login-password").value
+      });
+
+      if (error) {
+        errorBox.textContent = error.message;
+        button.disabled = false;
+        button.textContent = "Authenticate";
+        return;
+      }
+
+      currentUser = data.user;
+      screen.remove();
+      setApplicationPageVisible(true);
+      addLogoutControl();
+      await loadApplications();
+    });
+  }
+
+  function addLogoutControl() {
+    if (document.getElementById("ceres-logout")) return;
+    const button = document.createElement("button");
+    button.id = "ceres-logout";
+    button.type = "button";
+    button.textContent = "Sign out";
+    button.style.cssText = "position:fixed;right:18px;top:14px;z-index:1000;padding:9px 14px;background:#263d53;color:#fff;border:1px solid #58718a;border-radius:4px;cursor:pointer";
+    button.addEventListener("click", async () => {
+      await client.auth.signOut();
+      currentUser = null;
+      records = [];
+      button.remove();
+      const main = document.querySelector("main");
+      if (main) main.style.visibility = "hidden";
+      buildLoginScreen();
+    });
+    document.body.appendChild(button);
+  }
+
+  function setApplicationPageVisible(visible) {
+    const main = document.querySelector("main");
+    if (main) main.style.visibility = visible ? "visible" : "hidden";
+  }
+
+  function toRecord(row) {
+    return {
+      id: row.id,
+      displayId: `CERES-APP-${String(row.id).slice(0, 8).toUpperCase()}`,
+      name: row.character_name || "Unnamed applicant",
+      age: row.applicant_age ?? "Not provided",
+      dept: row.preferred_department || "Unspecified",
+      position: row.proposed_position || "Not specified",
+      background: row.background || "No background provided.",
+      skills: row.skills || "No skills provided.",
+      reason: row.reason_for_applying || "No reason provided.",
+      email: row.contact_email || "",
+      status: row.status || "pending",
+      submittedAt: row.submitted_at,
+      assignedDept: row.preferred_department || "",
+      clearance: "1",
+      notes: ""
+    };
+  }
+
+  async function loadApplications() {
+    showMessage("Loading applications…");
+    const { data, error } = await client
+      .from("personnel_applications")
+      .select("*")
+      .order("submitted_at", { ascending: false });
+
+    if (error) {
+      records = [];
+      render();
+      showMessage(
+        error.code === "42501"
+          ? "Your account could not access the personnel records. Confirm that this account is listed in ceres_admins."
+          : `Could not load applications: ${error.message}`,
+        true
+      );
+      return;
+    }
+
+    records = (data || []).map(toRecord);
+    selectedId = records[0]?.id || null;
+    render();
+    addLogoutControl();
+
+    if (!records.length) {
+      showMessage("No applications are currently in the queue.");
+    } else {
+      showMessage(`${records.length} application record(s) loaded from the CERES database.`);
+    }
+  }
+
+  function renderList() {
+    const listElement = $("application-list");
+    if (!listElement) return;
+
+    const query = ($("search")?.value || "").toLowerCase();
+    const filter = $("filter")?.value || "all";
+    const filtered = records.filter((record) => {
+      const matchesStatus = filter === "all" || record.status === filter;
+      const searchable = `${record.name} ${record.displayId} ${record.dept} ${record.email}`.toLowerCase();
+      return matchesStatus && searchable.includes(query);
+    });
+
+    listElement.innerHTML = filtered.length
+      ? filtered.map((record) => `
+        <button class="app-item ${record.id === selectedId ? "selected" : ""}" data-id="${escapeHtml(record.id)}" type="button">
+          <div class="app-top">
+            <span class="app-name">${escapeHtml(record.name)}</span>
+            <span class="pill ${escapeHtml(record.status)}">${escapeHtml(statusText(record.status))}</span>
+          </div>
+          <div class="app-meta">${escapeHtml(record.displayId)} &nbsp;·&nbsp; ${escapeHtml(record.dept)}</div>
+        </button>`).join("")
+      : '<div class="empty"><b>No matching records</b><p>Try changing the search or status filter.</p></div>';
+
+    listElement.querySelectorAll(".app-item").forEach((button) => {
+      button.addEventListener("click", () => {
+        selectedId = button.dataset.id;
+        render();
+      });
+    });
+
+    if ($("queue-total")) $("queue-total").textContent = `${records.length.toString().padStart(2, "0")} RECORDS`;
+    if ($("count-pending")) $("count-pending").textContent = records.filter((r) => r.status === "pending").length.toString().padStart(2, "0");
+    if ($("count-approved")) $("count-approved").textContent = records.filter((r) => r.status === "approved").length.toString().padStart(2, "0");
+    if ($("count-revision")) $("count-revision").textContent = records.filter((r) => r.status === "revision_requested").length.toString().padStart(2, "0");
+    if ($("count-rejected")) $("count-rejected").textContent = records.filter((r) => r.status === "rejected").length.toString().padStart(2, "0");
+  }
+
+  function renderDetail() {
+    const record = records.find((item) => item.id === selectedId);
+    if ($("empty-state")) $("empty-state").hidden = !!record;
+    if ($("detail-content")) $("detail-content").hidden = !record;
+
+    if (!record) {
+      if ($("detail-title")) $("detail-title").textContent = "Select an application";
+      if ($("detail-status")) $("detail-status").textContent = "NO SELECTION";
+      return;
+    }
+
+    $("detail-title").textContent = record.name;
+    $("detail-status").textContent = statusText(record.status);
+    $("detail-status").className = `status ${record.status}`;
+    $("detail-ref").textContent = record.displayId;
+    $("candidate-name").textContent = record.name;
+    $("avatar").textContent = record.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+    $("candidate-meta").textContent = `AGE ${record.age}  ·  ${record.dept}`;
+    $("candidate-dept").textContent = record.dept;
+    $("candidate-position").textContent = record.position;
+    $("candidate-background").textContent = record.background;
+    $("candidate-skills").textContent = record.skills;
+    $("candidate-reason").textContent = record.reason;
+    if ($("assigned-dept")) $("assigned-dept").value = record.assignedDept || record.dept;
+
+    if ($("clearance")) {
+      const clearanceOptions = [...$("clearance").options];
+      const matchingOption = clearanceOptions.find((option) => {
+        const match = String(option.value || option.textContent).match(/[1-5]/);
+        return match && Number(match[0]) === Number(record.clearance || 1);
+      });
+      $("clearance").value = matchingOption ? matchingOption.value : clearanceOptions[0]?.value || "";
+    }
+    if ($("notes")) $("notes").value = record.notes || "";
+    if ($("decision-message")) $("decision-message").textContent = record.email ? `Applicant contact: ${record.email}` : "";
+  }
+
+  function render() {
+    renderList();
+    renderDetail();
+  }
+
+  async function decide(status) {
+    if (busy) return;
+    const record = records.find((item) => item.id === selectedId);
+    if (!record) {
+      showMessage("Select an application first.", true);
+      return;
+    }
+
+    const department = $("assigned-dept")?.value || record.dept;
+    const clearanceText = $("clearance")?.value || "1";
+    const clearanceMatch = String(clearanceText).match(/[1-5]/);
+    const clearanceLevel = clearanceMatch ? Number(clearanceMatch[0]) : 1;
+    const notes = $("notes")?.value || "";
+
+    if (status === "approved" && !window.confirm(`Approve ${record.name} for ${department} at Clearance Level ${clearanceLevel}?`)) return;
+    if (status === "rejected" && !window.confirm(`Reject the application from ${record.name}?`)) return;
+
+    busy = true;
+    showMessage("Saving decision…");
+
+    const { error: updateError } = await client
+      .from("personnel_applications")
+      .update({ status, reviewed_at: new Date().toISOString() })
+      .eq("id", record.id);
+
+    if (updateError) {
+      busy = false;
+      showMessage(`Could not update application: ${updateError.message}`, true);
+      return;
+    }
+
+    const { error: historyError } = await client
+      .from("review_actions")
+      .insert({
+        application_id: record.id,
+        reviewer_id: currentUser.id,
+        action: status,
+        assigned_clearance: clearanceLevel,
+        administrator_notes: notes
+      });
+
+    record.status = status;
+    record.assignedDept = department;
+    record.clearance = String(clearanceLevel);
+    record.notes = notes;
+    render();
+    busy = false;
+
+    if (historyError) {
+      showMessage(`The application status was updated, but the review history could not be saved: ${historyError.message}`, true);
+    } else {
+      showMessage(`Decision saved to Supabase: ${statusText(status)}. No employee account has been created.`);
+    }
+  }
+
+  async function start() {
+    const main = document.querySelector("main");
+    if (main) main.style.visibility = "hidden";
+
+    if (!configUrl || !configKey || configKey === "PASTE_YOUR_SUPABASE_KEY_HERE") {
+      buildLoginScreen("Supabase configuration is missing. Check supabase-config.js.");
+      return;
+    }
+    if (!supabaseLibrary?.createClient) {
+      buildLoginScreen("The Supabase library did not load. Check the script order in review.html.");
+      return;
+    }
+
+    client = supabaseLibrary.createClient(configUrl, configKey);
+    const { data, error } = await client.auth.getSession();
+    if (error) {
+      buildLoginScreen(`Could not check your session: ${error.message}`);
+      return;
+    }
+
+    if (data.session?.user) {
+      currentUser = data.session.user;
+      setApplicationPageVisible(true);
+      await loadApplications();
+    } else {
+      buildLoginScreen();
+    }
+
+    client.auth.onAuthStateChange((_event, session) => {
+      if (!session?.user && currentUser) {
+        currentUser = null;
+        records = [];
+        setApplicationPageVisible(false);
+        document.getElementById("ceres-logout")?.remove();
+        buildLoginScreen();
+      }
+    });
+  }
+
+  $("search")?.addEventListener("input", renderList);
+  $("filter")?.addEventListener("change", renderList);
+  $("approve")?.addEventListener("click", () => decide("approved"));
+  $("revision")?.addEventListener("click", () => decide("revision_requested"));
+  $("reject")?.addEventListener("click", () => decide("rejected"));
+
+  start().catch((error) => {
+    console.error("CERES Personnel Review initialization failed:", error);
+    buildLoginScreen(`Initialization failed: ${error.message}`);
+  });
+})();
