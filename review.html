@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b0e">
+<title>Personnel Review | CERES Internal</title>
+<link rel="stylesheet" href="review.css">
+</head>
+<body>
+<div class="topbar"><div class="brand"><div class="sigil">C</div><div><b>CERES</b><small>PERSONNEL DIVISION / INTERNAL SYSTEMS</small></div></div><div class="top-right"><span class="pulse"></span> INTERNAL NETWORK <span class="sep">|</span> REVIEW CONSOLE 01</div></div>
+<div class="shell">
+<aside class="sidebar">
+  <div class="side-label">WORKSPACE</div>
+  <a href="dashboard.html">▦ &nbsp; Employee dashboard</a>
+  <a href="library.html">▤ &nbsp; Research library</a>
+  <a class="active" href="review.html">▣ &nbsp; Personnel review</a>
+  <div class="side-label second">PERSONNEL</div>
+  <div class="side-note"><span class="red-dot"></span> MANUAL AUTHORIZATION REQUIRED</div>
+  <div class="side-bottom">CERES INTERNAL NETWORK<br><span>BUILD 01.0.0 / PROTOTYPE</span></div>
+</aside>
+<main>
+  <div class="crumb">INTERNAL SYSTEMS <span>/</span> PERSONNEL <span>/</span> APPLICATION REVIEW</div>
+  <div class="heading-row"><div><div class="kicker">PERSONNEL DIVISION</div><h1>Application Review</h1><p class="subtitle">Review candidate records and issue personnel decisions.</p></div><div class="classification">INTERNAL USE<br><b>REVIEW AUTHORITY</b></div></div>
+  <div class="warning"><b>!</b><div><strong>Human authorization required</strong><p>No applicant is approved, rejected, promoted, or assigned clearance automatically. All personnel decisions remain subject to administrator review.</p></div></div>
+  <div class="stats">
+    <div class="stat"><span>IN REVIEW</span><b id="count-pending">02</b><small>Awaiting decision</small></div>
+    <div class="stat"><span>APPROVED</span><b id="count-approved">01</b><small>Accepted candidates</small></div>
+    <div class="stat"><span>REVISION REQUESTED</span><b id="count-revision">00</b><small>Returned to applicant</small></div>
+    <div class="stat"><span>REJECTED</span><b id="count-rejected">00</b><small>Closed applications</small></div>
+  </div>
+  <div class="content-grid">
+    <section class="queue panel">
+      <div class="panel-head"><div><div class="kicker">INTAKE REGISTER</div><h2>Application queue</h2></div><span class="count-tag" id="queue-total">03 RECORDS</span></div>
+      <div class="filters"><input id="search" type="search" placeholder="Search applicant or reference…"><select id="filter"><option value="all">All statuses</option><option value="pending">In review</option><option value="approved">Approved</option><option value="revision">Revision requested</option><option value="rejected">Rejected</option></select></div>
+      <div id="application-list" class="application-list"></div>
+      <div class="queue-foot">DEMO RECORDS ARE PROVIDED FOR INTERFACE PREVIEW ONLY.</div>
+    </section>
+    <section class="detail panel">
+      <div class="panel-head"><div><div class="kicker">CANDIDATE DOSSIER</div><h2 id="detail-title">Select an application</h2></div><span class="status" id="detail-status">NO SELECTION</span></div>
+      <div id="empty-state" class="empty"><div class="empty-icon">▤</div><b>No application selected</b><p>Select a record from the intake register to inspect its details and record a decision.</p></div>
+      <div id="detail-content" hidden>
+        <div class="refline"><span>APPLICATION REFERENCE</span><b id="detail-ref"></b></div>
+        <div class="profile"><div class="avatar" id="avatar">—</div><div><h3 id="candidate-name"></h3><p id="candidate-meta"></p></div></div>
+        <div class="detail-block"><label>REQUESTED DEPARTMENT</label><p id="candidate-dept"></p></div>
+        <div class="detail-block"><label>PROPOSED POSITION</label><p id="candidate-position"></p></div>
+        <div class="detail-block"><label>BACKGROUND / EDUCATION</label><p id="candidate-background"></p></div>
+        <div class="detail-block"><label>SKILLS / EXPERIENCE</label><p id="candidate-skills"></p></div>
+        <div class="detail-block"><label>STATEMENT OF INTENT</label><p id="candidate-reason"></p></div>
+        <div class="decision-area">
+          <div class="kicker">ADMINISTRATIVE DECISION</div>
+          <div class="decision-fields">
+            <label>Assigned department<select id="assigned-dept"><option>Administration</option><option>Biological Research</option><option>Chemical Research</option><option>Engineering</option><option>Computational Research</option><option>Storage &amp; Archives</option></select></label>
+            <label>Starting classification<select id="clearance"><option value="Level 01">Level 01 — General Personnel</option><option value="Level 02">Level 02 — Department Access</option><option value="Level 03">Level 03 — Restricted Research</option><option value="Level 04">Level 04 — Highly Restricted</option><option value="Level 05">Level 05 — Executive</option></select></label>
+            <label class="wide">Administrator notes<textarea id="notes" rows="3" placeholder="Internal rationale or requested revisions…"></textarea></label>
+          </div>
+          <div class="decision-buttons"><button class="approve" id="approve">Approve candidate</button><button class="revision" id="revision">Request revision</button><button class="reject" id="reject">Reject</button></div>
+          <div id="decision-message" class="decision-message" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="prototype-note"><b>PROTOTYPE LIMITATION</b> This page currently uses sample records and browser-local demo state. It does not retrieve Formspree submissions, send decisions to applicants, create secure employee accounts, or synchronize between devices. Those connections will be built in the integration phase.</div>
+  <footer>CERES INTERNAL NETWORK <span>PERSONNEL DIVISION · AUTHORIZED REVIEWERS ONLY</span></footer>
+</main>
+</div>
+<script src="review.js"></script>
+</body></html>
