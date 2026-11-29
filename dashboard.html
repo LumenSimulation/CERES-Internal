@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090b0e">
+  <title>Personnel Overview | CERES Internal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <div class="scanlines"></div>
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="symbol"><i></i><i></i><i></i><i></i></span><span class="brand-text"><b>CERES</b><small>INTERNAL NETWORK</small></span></a>
+    <div class="side-label">PERSONNEL SYSTEM</div>
+    <nav class="nav">
+      <a class="nav-item active" href="#overview"><span class="nav-icon">⌂</span> Overview <small>01</small></a>
+      <a class="nav-item" href="#research"><span class="nav-icon">▤</span> Research library <small>02</small></a>
+      <a class="nav-item" href="#department"><span class="nav-icon">⌘</span> Department <small>03</small></a>
+      <a class="nav-item" href="#assignments"><span class="nav-icon">◷</span> Assignments <small>04</small></a>
+      <a class="nav-item" href="#activity"><span class="nav-icon">≋</span> Activity log <small>05</small></a>
+    </nav>
+    <div class="side-bottom">
+      <div class="connection"><span class="green-dot"></span><div><b>NETWORK CONNECTED</b><small>NODE CRS-INT-01</small></div></div>
+      <a class="logout" href="index.html"><span>↩</span> RETURN TO GATEWAY</a>
+      <div class="side-version">CLIENT BUILD 01.00.12</div>
+    </div>
+  </aside>
+
+  <main class="main" id="overview">
+    <header class="topbar">
+      <div class="crumb">PERSONNEL <span>/</span> OVERVIEW</div>
+      <div class="top-right"><span class="classification"><i></i> INTERNAL / CONTROLLED</span><span class="clock" id="clock">--:--:--</span><div class="avatar">EV</div></div>
+    </header>
+
+    <section class="welcome">
+      <div><div class="eyebrow"><span id="today-date">CURRENT DATE</span> <span class="live-tag">● LIVE SESSION</span></div><h1>Good evening, <em>Researcher.</em></h1><p>Your personnel overview and current institutional notices are available below.</p></div>
+      <div class="welcome-mark"><span>CR</span><small>CERES<br>PERSONNEL</small></div>
+    </section>
+
+    <section class="profile-strip">
+      <div class="profile-main"><div class="profile-avatar">EV</div><div><div class="profile-name">Elias Venn <span class="demo">DEMO PROFILE</span></div><div class="profile-sub">EMPLOYEE ID <b>CR-2047-018</b> <span>•</span> COMPUTATIONAL RESEARCH</div></div></div>
+      <div class="profile-meta"><div><small>CLASSIFICATION</small><b class="level">LEVEL 02 <span> / RESTRICTED</span></b></div><div><small>PERSONNEL STATUS</small><b><i class="green-dot"></i> ACTIVE</b></div><div><small>ASSIGNED FACILITY</small><b>SECTOR C / SUBLEVEL 04</b></div></div>
+    </section>
+
+    <div class="section-heading"><div><span class="section-index">01 / SYSTEM SUMMARY</span><h2>Institutional overview</h2></div><span class="updated">LAST UPDATED <b id="updated">--:--</b></span></div>
+    <section class="stats">
+      <article class="stat-card"><div class="stat-top"><span>ACTIVE PROJECTS</span><span class="stat-symbol">▦</span></div><strong>08</strong><small>2 requiring personnel review</small><div class="stat-line"><i style="width:68%"></i></div></article>
+      <article class="stat-card"><div class="stat-top"><span>AVAILABLE RECORDS</span><span class="stat-symbol">▤</span></div><strong>124</strong><small>Within current access classification</small><div class="stat-line"><i style="width:82%"></i></div></article>
+      <article class="stat-card"><div class="stat-top"><span>PENDING ACTIONS</span><span class="stat-symbol red">!</span></div><strong>03</strong><small>1 assignment approaching due date</small><div class="stat-line alert"><i style="width:35%"></i></div></article>
+      <article class="stat-card"><div class="stat-top"><span>ACCESS CLEARANCE</span><span class="stat-symbol">⌑</span></div><strong class="clearance-num">02<span> / 05</span></strong><small>Next review: upon supervisor request</small><div class="clearance-bars"><i class="filled"></i><i class="filled"></i><i></i><i></i><i></i></div></article>
+    </section>
+
+    <div class="content-grid">
+      <section class="panel assignments" id="assignments">
+        <div class="panel-head"><div><span class="section-index">02 / PERSONNEL QUEUE</span><h2>Assigned actions</h2></div><a href="#assignments" class="text-link">VIEW ALL <span>↗</span></a></div>
+        <article class="task"><div class="task-icon">▧</div><div class="task-body"><div class="task-title">Quarterly system integrity review <span class="priority">PRIORITY</span></div><p>Review computational subsystem diagnostics and submit an assessment.</p><small>ASSIGNED BY: SYSTEMS DIVISION <span>•</span> REF: ACT-0261</small></div><div class="task-due"><small>DUE DATE</small><b>04 DEC</b><span>IN 5 DAYS</span></div></article>
+        <article class="task"><div class="task-icon">▤</div><div class="task-body"><div class="task-title">Archive acknowledgement</div><p>Confirm receipt of revised document handling procedures.</p><small>ASSIGNED BY: RECORDS OFFICE <span>•</span> REF: ACT-0258</small></div><div class="task-due"><small>DUE DATE</small><b>08 DEC</b><span>IN 9 DAYS</span></div></article>
+        <article class="task"><div class="task-icon">⌕</div><div class="task-body"><div class="task-title">Project file review</div><p>Review the latest approved summary for Project AUREL.</p><small>ASSIGNED BY: COMPUTATIONAL RESEARCH <span>•</span> REF: ACT-0252</small></div><div class="task-due"><small>DUE DATE</small><b>12 DEC</b><span>IN 13 DAYS</span></div></article>
+      </section>
+
+      <section class="panel notices">
+        <div class="panel-head"><div><span class="section-index">03 / INSTITUTIONAL MESSAGES</span><h2>Notices</h2></div><span class="notice-count">02 NEW</span></div>
+        <article class="notice urgent"><div class="notice-marker"></div><div><div class="notice-meta">SECURITY OFFICE <span>•</span> 28 NOV 2026</div><h3>Updated document handling protocol</h3><p>Revised procedures are now in effect for all restricted research records.</p><a href="#notices">READ NOTICE ↗</a></div></article>
+        <article class="notice"><div class="notice-marker"></div><div><div class="notice-meta">PERSONNEL ADMINISTRATION <span>•</span> 26 NOV 2026</div><h3>Quarterly personnel review window</h3><p>Department review submissions will be accepted through 15 December.</p><a href="#notices">READ NOTICE ↗</a></div></article>
+        <div class="notice-foot">MESSAGES ARE RETAINED IN THE INSTITUTIONAL LOG.</div>
+      </section>
+
+      <section class="panel research" id="research">
+        <div class="panel-head"><div><span class="section-index">04 / KNOWLEDGE SYSTEMS</span><h2>Research library</h2></div><span class="access-tag">LEVEL 02 ACCESS</span></div>
+        <p class="panel-intro">Browse approved project summaries, research documentation, and institutional records available to your current classification.</p>
+        <div class="library-links">
+          <a href="#research"><span class="lib-icon">▣</span><span><b>Project catalogue</b><small>Active and archived research initiatives</small></span><i>↗</i></a>
+          <a href="#research"><span class="lib-icon">▤</span><span><b>Experiment records</b><small>Approved observations and reports</small></span><i>↗</i></a>
+          <a href="#research"><span class="lib-icon">⌑</span><span><b>Institutional archive</b><small>Policies, notices, and historical records</small></span><i>↗</i></a>
+        </div>
+        <div class="restricted-note"><span>!</span> Certain records are withheld based on personnel classification and departmental authorization.</div>
+      </section>
+
+      <section class="panel department" id="department">
+        <div class="panel-head"><div><span class="section-index">05 / DEPARTMENTAL</span><h2>Department status</h2></div><span class="dept-status"><i class="green-dot"></i> OPERATIONAL</span></div>
+        <div class="dept-title"><div class="dept-emblem">⌘</div><div><b>Computational Research</b><small>DIVISION 04 / SYSTEMS & MODELLING</small></div></div>
+        <div class="dept-row"><span>Department supervisor</span><b>Dr. Mara Ellison</b></div>
+        <div class="dept-row"><span>Current personnel</span><b>18 ACTIVE</b></div>
+        <div class="dept-row"><span>Department notices</span><b>01 UNREAD</b></div>
+        <a href="#department" class="department-link">OPEN DEPARTMENT CHANNEL <span>→</span></a>
+      </section>
+
+      <section class="panel activity" id="activity">
+        <div class="panel-head"><div><span class="section-index">06 / SESSION RECORD</span><h2>Recent activity</h2></div><a href="#activity" class="text-link">FULL LOG <span>↗</span></a></div>
+        <div class="activity-list">
+          <div class="activity-item"><span class="activity-dot"></span><div><b>Personnel dashboard accessed</b><small>SESSION INITIALIZED / CRS-INT-01</small></div><time>NOW</time></div>
+          <div class="activity-item"><span class="activity-dot"></span><div><b>Project AUREL summary viewed</b><small>RECORD PRJ-AUR-004 / READ</small></div><time>YESTERDAY</time></div>
+          <div class="activity-item"><span class="activity-dot"></span><div><b>Department channel accessed</b><small>DIVISION 04 / READ</small></div><time>27 NOV</time></div>
+          <div class="activity-item"><span class="activity-dot muted-dot"></span><div><b>Access classification confirmed</b><small>PERSONNEL RECORD / LEVEL 02</small></div><time>21 NOV</time></div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footer"><span>© 2026 CERES INSTITUTIONAL NETWORK</span><span>ALL SESSION ACTIVITY MAY BE MONITORED</span><span>CRS-INT / DASHBOARD 01.00.12</span></footer>
+  </main>
+  <script src="dashboard.js"></script>
+</body>
+</html>
