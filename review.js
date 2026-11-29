@@ -317,6 +317,67 @@ function ensureEmployeeButton() {
     }
   }
 
+  async function sendEmployeeInvitation() {
+    if (busy) return;
+
+    const record = records.find((item) => item.id === selectedId);
+
+    if (!record || record.status !== "approved") {
+      showMessage("Only approved applicants can receive invitations.", true);
+      return;
+    }
+
+    busy = true;
+    showMessage("Checking employee account...");
+
+    const { data: employee, error: lookupError } = await client
+      .from("employees")
+      .select("id, employee_number, auth_user_id")
+      .eq("application_id", record.id)
+      .maybeSingle();
+
+    if (lookupError || !employee) {
+      busy = false;
+      showMessage(
+        lookupError ? lookupError.message : "Create the employee record first.",
+        true
+      );
+      return;
+    }
+
+    if (employee.auth_user_id) {
+      busy = false;
+      showMessage("This employee already has a linked login account.", true);
+      return;
+    }
+
+    if (!window.confirm(
+      `Send an invitation to ${record.name}?\n\nEmployee: ${employee.employee_number}\nEmail: ${record.email}`
+    )) {
+      busy = false;
+      showMessage("Invitation cancelled.");
+      return;
+    }
+
+    showMessage("Sending invitation...");
+
+    const { data, error } = await client.functions.invoke(
+      "invite-ceres-employee",
+      { body: { employee_id: employee.id } }
+    );
+
+    busy = false;
+
+    if (error || data?.error) {
+      showMessage(`Invitation failed: ${data?.error || error.message}`, true);
+      return;
+    }
+
+    showMessage(
+      `Invitation sent successfully to ${record.email}.`
+    );
+  }
+
   function renderDetail() {
     ensureEmployeeButton();
     const record = records.find((item) => item.id === selectedId);
