@@ -25,6 +25,7 @@ function filterRecords(){
 document.getElementById("reset").addEventListener("click",()=>{search.value="";category.value="all";department.value="all";filterRecords()});
 const modal=document.getElementById("modal");
 function openRecord(key){
+  if(key==="bio001"){window.location.href="project-bio-001.html";return;}
   const r=records[key];if(!r)return;
   document.getElementById("modal-type").textContent=r.type;
   document.getElementById("modal-id").textContent=r.id;
