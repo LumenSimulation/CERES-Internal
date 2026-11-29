@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101c2b"><title>Personnel Applications | CERES</title>
+<link rel="stylesheet" href="apply.css">
+</head>
+<body>
+<header class="header">
+  <a class="brand" href="index.html"><span class="symbol">C</span><span><b>CERES</b><small>CENTER FOR EXPERIMENTAL RESEARCH AND ENGINEERING SCIENCES</small></span></a>
+  <span class="header-tag">PERSONNEL DIVISION <i></i> PUBLIC ACCESS</span>
+</header>
+<main>
+  <div class="crumb">CERES / PERSONNEL / APPLICATION INTAKE</div>
+  <section class="intro">
+    <span class="eyebrow">PERSONNEL INTAKE OFFICE · FORM PI-01</span>
+    <h1>Personnel<br><em>Application</em></h1>
+    <p>CERES accepts applications from individuals with relevant experience, specialist knowledge, or a demonstrated interest in experimental research. All submissions are subject to individual review.</p>
+    <div class="intro-meta"><span>APPLICATION STATUS <b>OPEN</b></span><span>REVIEW METHOD <b>MANUAL</b></span><span>INITIAL ACCESS <b>LEVEL 01</b></span></div>
+  </section>
+
+  <div class="notice"><span>i</span><p><b>BEFORE YOU CONTINUE</b><br>This application concerns the fictional employee character you wish to portray within CERES. Do not enter real-world sensitive personal information.</p></div>
+
+  <form id="application">
+    <section class="form-section">
+      <div class="section-title"><span>01</span><div><h2>Applicant identity</h2><p>Establish the identity of your proposed CERES employee.</p></div></div>
+      <div class="fields two">
+        <label>Character full name <input name="name" required maxlength="70" placeholder="e.g. Dr. Elias Venn"></label>
+        <label>Proposed employee age <input name="age" required type="number" min="18" max="90" placeholder="Age"></label>
+        <label>Preferred department <select name="department" required><option value="">Select a department</option><option>Biological Research</option><option>Chemical Research</option><option>Engineering</option><option>Computational Research</option><option>Administration</option><option>Storage & Archives</option></select></label>
+        <label>Proposed position <input name="position" required maxlength="80" placeholder="e.g. Research Assistant"></label>
+      </div>
+    </section>
+    <section class="form-section">
+      <div class="section-title"><span>02</span><div><h2>Professional background</h2><p>What did this individual do before joining CERES?</p></div></div>
+      <div class="fields">
+        <label>Previous occupation / education <input name="background" required maxlength="160" placeholder="Previous role, field of study, or specialist training"></label>
+        <label>Relevant skills and experience <textarea name="skills" required rows="4" maxlength="900" placeholder="Describe the skills, qualifications, or experience your character brings to CERES."></textarea></label>
+      </div>
+    </section>
+    <section class="form-section">
+      <div class="section-title"><span>03</span><div><h2>Statement of intent</h2><p>Explain why this character wants to work for CERES.</p></div></div>
+      <div class="fields">
+        <label>Reason for applying <textarea name="reason" required rows="4" maxlength="1200" placeholder="Why did your character seek employment with CERES?"></textarea></label>
+        <label>Additional information <textarea name="additional" rows="3" maxlength="700" placeholder="Optional: concerns, notable history, or other information relevant to the application."></textarea></label>
+      </div>
+    </section>
+    <section class="form-section declaration">
+      <label class="check"><input type="checkbox" id="declaration" required><span>I confirm this submission describes a fictional employee character and understand that all applications are reviewed and approved by CERES personnel.</span></label>
+    </section>
+    <div class="submit-row"><div><b>REVIEW PROCESS</b><small>Submission does not guarantee acceptance or clearance.</small></div><button type="submit">PREPARE APPLICATION <span>→</span></button></div>
+  </form>
+
+  <section class="result" id="result" hidden>
+    <div class="result-head"><span class="eyebrow">APPLICATION PREVIEW GENERATED</span><span class="pending">AWAITING MANUAL SUBMISSION</span></div>
+    <h2>Review your application</h2>
+    <p>Your application preview is ready. Copy it and send it through the community's designated application channel when one is established.</p>
+    <pre id="preview"></pre>
+    <div class="result-actions"><button id="copy" type="button">COPY APPLICATION</button><button id="edit" class="secondary" type="button">EDIT APPLICATION</button></div>
+    <small class="disclaimer">This prototype does not transmit or store submissions. No application has been delivered to CERES.</small>
+  </section>
+</main>
+<footer><span>CERES · PERSONNEL DIVISION</span><span>PI-01 / REV. 01 · PUBLIC INTAKE INTERFACE</span></footer>
+<script src="apply.js"></script>
+</body></html>
