@@ -208,19 +208,32 @@
   }
 
 
-  function ensureEmployeeButton() {
-    if (!$("create-employee")) {
-      const approveButton = $("approve");
-      if (!approveButton) return;
-      const button = document.createElement("button");
-      button.id = "create-employee";
-      button.type = "button";
-      button.textContent = "Create employee record";
-      button.style.cssText = "margin:10px 0 0 8px;padding:10px 14px;background:#376184;color:#fff;border:1px solid #58718a;border-radius:4px;cursor:pointer";
-      approveButton.insertAdjacentElement("afterend", button);
-      button.addEventListener("click", createEmployee);
-    }
+ 
+function ensureEmployeeButton() {
+  const approveButton = $("approve");
+  if (!approveButton) return;
+
+  if (!$("create-employee")) {
+    const button = document.createElement("button");
+    button.id = "create-employee";
+    button.type = "button";
+    button.textContent = "Create employee record";
+    button.style.cssText = "margin:10px 0 0 8px;padding:10px 14px;background:#376184;color:#fff;border:1px solid #58718a;border-radius:4px;cursor:pointer";
+    approveButton.insertAdjacentElement("afterend", button);
+    button.addEventListener("click", createEmployee);
   }
+
+  if (!$("send-invitation")) {
+    const button = document.createElement("button");
+    button.id = "send-invitation";
+    button.type = "button";
+    button.textContent = "Send employee invitation";
+    button.style.cssText = "margin:10px 0 0 8px;padding:10px 14px;background:#783d46;color:#fff;border:1px solid #a45b65;border-radius:4px;cursor:pointer";
+    $("create-employee").insertAdjacentElement("afterend", button);
+    button.addEventListener("click", sendEmployeeInvitation);
+    button.hidden = true;
+  }
+}
 
   async function createEmployee() {
     if (busy) return;
