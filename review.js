@@ -421,7 +421,22 @@ function ensureEmployeeButton() {
       employeeButton.textContent = "Create employee record";
     }
   }
+    const employeeButton = $("create-employee");
+    if (employeeButton) {
+      employeeButton.hidden = record.status !== "approved";
+      employeeButton.disabled = false;
+      employeeButton.textContent = "Create employee record";
+    }
 
+    const invitationButton = $("send-invitation");
+    if (invitationButton) {
+      invitationButton.hidden = record.status !== "approved";
+      invitationButton.disabled = false;
+      invitationButton.textContent = "Send employee invitation";
+    }
+  }
+
+  function render() {
   function render() {
     renderList();
     renderDetail();
