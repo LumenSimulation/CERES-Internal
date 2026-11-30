@@ -1,0 +1,221 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CERES | Assignments</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #0b111a;
+      color: #e8edf2;
+      font-family: Arial, sans-serif;
+    }
+
+    header {
+      background: #101c2b;
+      border-bottom: 1px solid #294158;
+      padding: 22px 7%;
+    }
+
+    .brand {
+      font-size: 21px;
+      font-weight: bold;
+      letter-spacing: 3px;
+    }
+
+    .subtitle {
+      color: #8ca4b9;
+      font-size: 11px;
+      letter-spacing: 2px;
+      margin-top: 6px;
+    }
+
+    main {
+      max-width: 1000px;
+      margin: 55px auto;
+      padding: 0 24px;
+    }
+
+    .back {
+      color: #79a9d0;
+      text-decoration: none;
+      font-size: 13px;
+    }
+
+    h1 {
+      font-size: 32px;
+      margin: 30px 0 8px;
+    }
+
+    .intro {
+      color: #9aabba;
+      margin-bottom: 35px;
+    }
+
+    .assignment {
+      background: #142234;
+      border: 1px solid #294158;
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+
+    .assignment h2 {
+      font-size: 19px;
+      margin: 0 0 12px;
+    }
+
+    .description {
+      color: #b8c5d0;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      color: #8ca4b9;
+      font-size: 12px;
+      margin-top: 20px;
+    }
+
+    .status {
+      color: #8fc6a3;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    #message {
+      color: #91a8bb;
+      padding: 25px 0;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="brand">CERES</div>
+    <div class="subtitle">INTERNAL PERSONNEL NETWORK</div>
+  </header>
+
+  <main>
+    <a class="back" href="employee.html">← RETURN TO DASHBOARD</a>
+
+    <h1>Assignments</h1>
+    <p class="intro">
+      View research tasks and instructions assigned to your personnel record.
+    </p>
+
+    <div id="message">Loading assignments...</div>
+    <div id="assignment-list"></div>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const message = document.getElementById("message");
+      const list = document.getElementById("assignment-list");
+
+      if (!window.CERES_SUPABASE_URL ||
+          !window.CERES_SUPABASE_KEY ||
+          !window.supabase?.createClient) {
+        message.textContent = "Unable to connect to the CERES network.";
+        return;
+      }
+
+      const client = window.supabase.createClient(
+        window.CERES_SUPABASE_URL,
+        window.CERES_SUPABASE_KEY
+      );
+
+      async function loadAssignments() {
+        const { data: sessionData, error: sessionError } =
+          await client.auth.getSession();
+
+        if (sessionError || !sessionData.session) {
+          window.location.href = "index.html";
+          return;
+        }
+
+        const user = sessionData.session.user;
+
+        const { data: employee, error: employeeError } = await client
+          .from("employees")
+          .select("id")
+          .eq("auth_user_id", user.id)
+          .maybeSingle();
+
+        if (employeeError || !employee) {
+          message.textContent =
+            "Personnel record could not be verified.";
+          return;
+        }
+
+        const { data: assignments, error } = await client
+          .from("assignments")
+          .select("id, title, description, status, due_date, created_at")
+          .eq("employee_id", employee.id)
+          .order("created_at", { ascending: false });
+
+        if (error) {
+          console.error(error);
+          message.textContent =
+            "Unable to retrieve assignments. Contact Administration.";
+          return;
+        }
+
+        message.textContent = "";
+
+        if (!assignments || assignments.length === 0) {
+          message.textContent =
+            "No assignments have been issued to your personnel record.";
+          return;
+        }
+
+        assignments.forEach(task => {
+          const card = document.createElement("article");
+          card.className = "assignment";
+
+          const title = document.createElement("h2");
+          title.textContent = task.title;
+
+          const description = document.createElement("p");
+          description.className = "description";
+          description.textContent =
+            task.description || "No additional instructions provided.";
+
+          const meta = document.createElement("div");
+          meta.className = "meta";
+
+          const status = document.createElement("span");
+          status.className = "status";
+          status.textContent = task.status.replaceAll("_", " ").toUpperCase();
+
+          const due = document.createElement("span");
+          due.textContent = task.due_date
+            ? "DUE: " + task.due_date
+            : "NO DEADLINE";
+
+          meta.append(status, due);
+          card.append(title, description, meta);
+          list.appendChild(card);
+        });
+      }
+
+      loadAssignments().catch(error => {
+        console.error(error);
+        message.textContent = "An unexpected network error occurred.";
+      });
+    })();
+  </script>
+</body>
+</html>
