@@ -1,0 +1,289 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CERES | Assignment Administration</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #0b111a;
+      color: #e8edf2;
+      font-family: Arial, sans-serif;
+    }
+
+    header {
+      background: #101c2b;
+      border-bottom: 1px solid #294158;
+      padding: 22px 7%;
+    }
+
+    .brand {
+      font-size: 21px;
+      font-weight: bold;
+      letter-spacing: 3px;
+    }
+
+    .subtitle {
+      color: #8ca4b9;
+      font-size: 11px;
+      letter-spacing: 2px;
+      margin-top: 6px;
+    }
+
+    main {
+      max-width: 850px;
+      margin: 45px auto;
+      padding: 0 24px;
+    }
+
+    a {
+      color: #79a9d0;
+      text-decoration: none;
+      font-size: 13px;
+    }
+
+    h1 { margin-top: 30px; }
+
+    .intro {
+      color: #9aabba;
+      line-height: 1.6;
+      margin-bottom: 30px;
+    }
+
+    .panel {
+      background: #142234;
+      border: 1px solid #294158;
+      border-radius: 8px;
+      padding: 28px;
+    }
+
+    label {
+      display: block;
+      color: #b8c5d0;
+      font-size: 13px;
+      margin: 20px 0 8px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 13px;
+      background: #0b1521;
+      border: 1px solid #38516a;
+      border-radius: 5px;
+      color: #e8edf2;
+      font: inherit;
+    }
+
+    textarea {
+      min-height: 150px;
+      resize: vertical;
+    }
+
+    button {
+      margin-top: 25px;
+      padding: 14px 22px;
+      background: #376184;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    #message {
+      margin-top: 20px;
+      color: #9fc9a9;
+      line-height: 1.5;
+    }
+
+    .warning {
+      color: #d7b77e;
+      font-size: 12px;
+      margin-top: 18px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="brand">CERES</div>
+    <div class="subtitle">ADMINISTRATIVE PERSONNEL SYSTEM</div>
+  </header>
+
+  <main>
+    <a href="review.html">← RETURN TO ADMINISTRATION</a>
+
+    <h1>Issue Assignment</h1>
+    <p class="intro">
+      Create and issue research tasks to active CERES personnel.
+      Assignments will appear in the selected employee's dashboard.
+    </p>
+
+    <section class="panel">
+      <form id="assignment-form">
+
+        <label for="employee">Assigned Employee</label>
+        <select id="employee" required>
+          <option value="">Loading personnel records...</option>
+        </select>
+
+        <label for="title">Assignment Title</label>
+        <input
+          id="title"
+          type="text"
+          maxlength="150"
+          placeholder="Enter assignment title"
+          required
+        >
+
+        <label for="description">Research Instructions</label>
+        <textarea
+          id="description"
+          maxlength="10000"
+          placeholder="Enter task instructions and relevant details..."
+          required
+        ></textarea>
+
+        <label for="due-date">Deadline (Optional)</label>
+        <input id="due-date" type="date">
+
+        <button id="submit-button" type="submit">
+          ISSUE ASSIGNMENT
+        </button>
+
+        <p id="message" role="status"></p>
+
+        <p class="warning">
+          Assignment issuance is recorded in the CERES personnel database.
+        </p>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = id => document.getElementById(id);
+      const message = $("message");
+      const employeeSelect = $("employee");
+      const submitButton = $("submit-button");
+
+      if (!window.CERES_SUPABASE_URL ||
+          !window.CERES_SUPABASE_KEY ||
+          !window.supabase?.createClient) {
+        message.textContent = "Unable to connect to the CERES network.";
+        return;
+      }
+
+      const client = window.supabase.createClient(
+        window.CERES_SUPABASE_URL,
+        window.CERES_SUPABASE_KEY
+      );
+
+      async function initialize() {
+        const { data: sessionData, error: sessionError } =
+          await client.auth.getSession();
+
+        if (sessionError || !sessionData.session) {
+          window.location.href = "index.html";
+          return;
+        }
+
+        const { data: isAdmin, error: adminError } =
+          await client.rpc("is_ceres_admin");
+
+        if (adminError || !isAdmin) {
+          message.textContent =
+            "ACCESS DENIED — Administrator authorization required.";
+          $("assignment-form").hidden = true;
+          return;
+        }
+
+        const { data: employees, error } = await client
+          .from("employees")
+          .select("id, employee_number, character_name, department")
+          .eq("employment_status", "active")
+          .order("character_name");
+
+        if (error) {
+          console.error(error);
+          message.textContent =
+            "Unable to retrieve personnel records.";
+          return;
+        }
+
+        employeeSelect.innerHTML =
+          '<option value="">Select an employee...</option>';
+
+        employees.forEach(employee => {
+          const option = document.createElement("option");
+          option.value = employee.id;
+          option.textContent =
+            employee.character_name + " — " +
+            employee.employee_number + " (" +
+            employee.department + ")";
+          employeeSelect.appendChild(option);
+        });
+
+        if (employees.length === 0) {
+          message.textContent = "No active employees are available.";
+        } else {
+          message.textContent = "Administrator access verified.";
+        }
+      }
+
+      $("assignment-form").addEventListener("submit", async event => {
+        event.preventDefault();
+
+        submitButton.disabled = true;
+        submitButton.textContent = "ISSUING...";
+
+        message.textContent = "";
+
+        const assignment = {
+          employee_id: employeeSelect.value,
+          title: $("title").value.trim(),
+          description: $("description").value.trim(),
+          due_date: $("due-date").value || null
+        };
+
+        const { error } = await client
+          .from("assignments")
+          .insert(assignment);
+
+        if (error) {
+          console.error(error);
+          message.textContent =
+            "Assignment could not be issued. " + error.message;
+        } else {
+          message.textContent =
+            "SUCCESS — Assignment issued to employee.";
+          $("assignment-form").reset();
+        }
+
+        submitButton.disabled = false;
+        submitButton.textContent = "ISSUE ASSIGNMENT";
+      });
+
+      initialize().catch(error => {
+        console.error(error);
+        message.textContent = "An unexpected network error occurred.";
+      });
+    })();
+  </script>
+</body>
+</html>
