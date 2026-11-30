@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CERES | Employee Portal</title>
+  <link rel="stylesheet" href="employee.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">C</div>
+      <div>
+        <strong>CERES</strong>
+        <small>INTERNAL NETWORK</small>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="network-status">● SECURE CONNECTION</span>
+      <button id="logout">SIGN OUT</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="welcome">
+      <div>
+        <p class="eyebrow">PERSONNEL DIVISION / EMPLOYEE PORTAL</p>
+        <h1>Employee Dashboard</h1>
+        <p class="subtitle">Welcome to the CERES internal network.</p>
+      </div>
+      <div class="date-box">
+        <span>NETWORK STATUS</span>
+        <strong>OPERATIONAL</strong>
+      </div>
+    </section>
+
+    <section class="identity-card">
+      <div class="avatar" id="avatar">C</div>
+      <div class="identity-info">
+        <span class="eyebrow">AUTHORIZED PERSONNEL</span>
+        <h2 id="employee-name">Loading employee...</h2>
+        <p id="employee-number">EMPLOYEE ID: VERIFYING</p>
+      </div>
+      <div class="clearance">
+        <span>CLEARANCE LEVEL</span>
+        <strong id="clearance-level">--</strong>
+      </div>
+    </section>
+
+    <section class="section-heading">
+      <h2>Personnel Overview</h2>
+      <span>YOUR RECORD</span>
+    </section>
+
+    <section class="info-grid">
+      <article class="info-card">
+        <span>DEPARTMENT</span>
+        <strong id="department">Loading...</strong>
+      </article>
+      <article class="info-card">
+        <span>POSITION</span>
+        <strong id="position">Loading...</strong>
+      </article>
+      <article class="info-card">
+        <span>EMPLOYMENT STATUS</span>
+        <strong id="employment-status">Loading...</strong>
+      </article>
+      <article class="info-card">
+        <span>ACCOUNT STATUS</span>
+        <strong class="active-status">AUTHENTICATED</strong>
+      </article>
+    </section>
+
+    <section class="section-heading">
+      <h2>Internal Resources</h2>
+      <span>AUTHORIZED ACCESS ONLY</span>
+    </section>
+
+    <section class="resource-grid">
+      <a class="resource-card" href="library.html">
+        <span class="resource-icon">▤</span>
+        <strong>Research Library</strong>
+        <p>Access available research records and documentation.</p>
+        <span class="resource-link">OPEN RESOURCE →</span>
+      </a>
+
+      <article class="resource-card unavailable">
+        <span class="resource-icon">▣</span>
+        <strong>Assignments</strong>
+        <p>View and manage assigned research tasks.</p>
+        <span class="resource-link">COMING SOON</span>
+      </article>
+
+      <article class="resource-card unavailable">
+        <span class="resource-icon">◈</span>
+        <strong>Announcements</strong>
+        <p>Read internal notices and personnel updates.</p>
+        <span class="resource-link">COMING SOON</span>
+      </article>
+
+      <article class="resource-card unavailable">
+        <span class="resource-icon">⚙</span>
+        <strong>Account Settings</strong>
+        <p>Manage your employee account.</p>
+        <span class="resource-link">COMING SOON</span>
+      </article>
+    </section>
+
+    <footer>
+      <span>CERES · CENTER FOR EXPERIMENTAL RESEARCH AND ENGINEERING SCIENCES</span>
+      <span>INTERNAL USE ONLY</span>
+    </footer>
+  </main>
+
+  <div id="message" role="status">Verifying employee credentials...</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="employee.js"></script>
+</body>
+</html>
