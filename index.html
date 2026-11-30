@@ -1,87 +1,249 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090b0e">
-  <title>Internal Access Portal | CERES</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <title>CERES | Personnel Authentication</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0b111a;
+      color: #e8edf2;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+
+    .login-panel {
+      width: 100%;
+      max-width: 430px;
+      background: #142234;
+      border: 1px solid #294158;
+      border-radius: 8px;
+      padding: 40px;
+      box-shadow: 0 15px 50px #0005;
+    }
+
+    .brand {
+      font-size: 30px;
+      font-weight: bold;
+      letter-spacing: 5px;
+      text-align: center;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #8ca4b9;
+      font-size: 10px;
+      letter-spacing: 2px;
+      margin-top: 8px;
+    }
+
+    .divider {
+      height: 1px;
+      background: #294158;
+      margin: 28px 0;
+    }
+
+    h1 {
+      font-size: 19px;
+      text-align: center;
+      letter-spacing: 1px;
+    }
+
+    .description {
+      color: #91a5b8;
+      font-size: 13px;
+      text-align: center;
+      line-height: 1.6;
+      margin-bottom: 28px;
+    }
+
+    label {
+      display: block;
+      color: #b8c5d0;
+      font-size: 12px;
+      margin: 20px 0 8px;
+      letter-spacing: 1px;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      background: #0b1521;
+      border: 1px solid #38516a;
+      border-radius: 4px;
+      color: white;
+      font-size: 14px;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #6c9bc1;
+    }
+
+    button {
+      width: 100%;
+      padding: 15px;
+      margin-top: 28px;
+      background: #376184;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    #message {
+      min-height: 20px;
+      margin-top: 20px;
+      font-size: 12px;
+      line-height: 1.5;
+      text-align: center;
+      color: #91a8bb;
+    }
+
+    .footer {
+      text-align: center;
+      color: #71869a;
+      font-size: 11px;
+      margin-top: 28px;
+      line-height: 1.7;
+    }
+  </style>
 </head>
+
 <body>
-  <div class="scanlines"></div>
-  <header class="topbar">
-    <a class="brand" href="#" aria-label="CERES Internal">
-      <span class="symbol"><i></i><i></i><i></i><i></i></span>
-      <span class="brand-text"><b>CERES</b><small>INTERNAL NETWORK</small></span>
-    </a>
-    <div class="top-meta">
-      <span class="classification"><span class="red-dot"></span> CONTROLLED ACCESS</span>
-      <span class="system-time" id="clock">LOCAL SYSTEM TIME --:--:--</span>
+
+  <main class="login-panel">
+
+    <div class="brand">CERES</div>
+    <div class="subtitle">INTERNAL PERSONNEL NETWORK</div>
+
+    <div class="divider"></div>
+
+    <h1>IDENTIFY YOURSELF.</h1>
+
+    <p class="description">
+      Authorized personnel access only.
+      Enter your registered employee email and access passphrase.
+    </p>
+
+    <form id="login-form">
+
+      <label for="email">EMPLOYEE EMAIL</label>
+      <input
+        id="email"
+        type="email"
+        placeholder="Registered email address"
+        autocomplete="username"
+        required
+      >
+
+      <label for="password">ACCESS PASSPHRASE</label>
+      <input
+        id="password"
+        type="password"
+        placeholder="Enter your password"
+        autocomplete="current-password"
+        required
+      >
+
+      <button id="login-button" type="submit">
+        AUTHENTICATE
+      </button>
+
+      <div id="message" role="status"></div>
+
+    </form>
+
+    <div class="footer">
+      CERES INTERNAL SYSTEMS<br>
+      UNAUTHORIZED ACCESS IS PROHIBITED
     </div>
-  </header>
 
-  <main class="layout">
-    <section class="left-panel">
-      <div class="panel-label"><span class="crosshair">⌖</span> NETWORK AUTHENTICATION / GATEWAY 01</div>
-      <div class="hero-copy">
-        <div class="overline">CENTER FOR EXPERIMENTAL RESEARCH AND ENGINEERING SCIENCES</div>
-        <h1>Internal<br><em>Access</em></h1>
-        <p class="intro">This network is restricted to authorized CERES personnel and approved affiliates. All access attempts are subject to institutional review.</p>
-      </div>
-
-      <div class="security-note">
-        <div class="note-icon">!</div>
-        <div><strong>AUTHORIZED USE ONLY</strong><p>Unauthorized access, attempted circumvention, or disclosure of protected institutional information is prohibited.</p></div>
-      </div>
-
-      <div class="ambient-data">
-        <div class="data-item"><span>NETWORK</span><b><i class="green-dot"></i> ONLINE</b></div>
-        <div class="data-item"><span>GATEWAY</span><b>CRS-INT-01</b></div>
-        <div class="data-item"><span>ENCRYPTION</span><b>SESSION PENDING</b></div>
-      </div>
-    </section>
-
-    <section class="right-panel">
-      <div class="login-shell">
-        <div class="login-heading">
-          <div class="mini-emblem">C</div>
-          <div><span class="mono muted">PERSONNEL AUTHENTICATION</span><h2>Identify yourself.</h2></div>
-        </div>
-        <div class="rule"></div>
-        <form id="login-form">
-          <label for="employee-id">EMPLOYEE IDENTIFICATION</label>
-          <div class="input-wrap"><span class="input-icon">ID</span><input id="employee-id" name="employee-id" type="text" placeholder="Enter assigned identification" autocomplete="username" required></div>
-          <label for="passcode">ACCESS PASSPHRASE</label>
-          <div class="input-wrap"><span class="input-icon">••</span><input id="passcode" name="passcode" type="password" placeholder="Enter access passphrase" autocomplete="current-password" required><button type="button" class="reveal" id="reveal" aria-label="Show passphrase">SHOW</button></div>
-          <div class="form-options"><label class="remember"><input type="checkbox" id="remember"> <span>Remember identification</span></label><a href="#assistance" id="help-link">Need assistance?</a></div>
-          <button class="submit" type="submit"><span>AUTHENTICATE</span><b>→</b></button>
-          <div class="response" id="response" role="status" aria-live="polite"></div>
-        </form>
-        <div class="login-footer"><span class="mono">GATEWAY PROTOCOL 4.2.1</span><span class="mono">SESSION: NOT ESTABLISHED</span></div>
-      </div>
-      <div class="bottom-stamp"><span>INSTITUTIONAL SYSTEMS DIVISION</span><span>NO PUBLIC ACCESS</span></div>
-    </section>
   </main>
 
-  <footer class="footer">
-    <span>© <span id="year"></span> CERES INSTITUTIONAL NETWORK</span>
-    <span>IF YOU ARE NOT AN AUTHORIZED USER, DISCONNECT NOW.</span>
-    <span class="version">BUILD 01.00.04</span>
-  </footer>
+  <script>
+    (() => {
+      "use strict";
 
-  <div class="modal-backdrop" id="modal" hidden>
-    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <button class="modal-close" id="modal-close" aria-label="Close">×</button>
-      <span class="mono muted">GATEWAY SUPPORT / 01</span>
-      <h2 id="modal-title">Access assistance</h2>
-      <p>For identification or access issues, contact your department's designated administrative representative. External access requests are not processed through this gateway.</p>
-      <div class="modal-code">REFERENCE: CRS-AUTH-001</div>
-      <button class="submit modal-ok" id="modal-ok" type="button"><span>UNDERSTOOD</span><b>→</b></button>
-    </section>
-  </div>
-  <script src="script.js"></script>
+      const form = document.getElementById("login-form");
+      const message = document.getElementById("message");
+      const button = document.getElementById("login-button");
+
+      if (!window.CERES_SUPABASE_URL ||
+          !window.CERES_SUPABASE_KEY ||
+          !window.supabase?.createClient) {
+        message.textContent =
+          "NETWORK ERROR — Authentication service unavailable.";
+        return;
+      }
+
+      const client = window.supabase.createClient(
+        window.CERES_SUPABASE_URL,
+        window.CERES_SUPABASE_KEY
+      );
+
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        button.disabled = true;
+        button.textContent = "AUTHENTICATING...";
+        message.textContent = "Verifying credentials...";
+
+        const email =
+          document.getElementById("email").value.trim();
+
+        const password =
+          document.getElementById("password").value;
+
+        try {
+          const { data, error } =
+            await client.auth.signInWithPassword({
+              email,
+              password
+            });
+
+          if (error) throw error;
+
+          if (!data.session) {
+            throw new Error("Authentication session was not created.");
+          }
+
+          message.textContent =
+            "IDENTITY VERIFIED — ACCESSING PERSONNEL NETWORK.";
+
+          window.location.href = "employee.html";
+
+        } catch (error) {
+          console.error("CERES login error:", error);
+
+          message.textContent =
+            "AUTHENTICATION FAILED — " + error.message;
+
+          button.disabled = false;
+          button.textContent = "AUTHENTICATE";
+        }
+      });
+    })();
+  </script>
+
 </body>
 </html>
