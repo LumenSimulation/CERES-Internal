@@ -7,20 +7,34 @@
   const accessState = $("access-state");
   const protectedContent = $("protected-content");
 
-  const BUCKET = "project-contributions";
+  const IMAGE_BUCKET = "project-contributions";
+  const VIDEO_BUCKET = "project-videos";
   const PROJECT_CODE = "CERES-BIO-001";
+
   const MAX_IMAGES = 5;
-  const MAX_FILE_SIZE = 8 * 1024 * 1024;
-  const ALLOWED_TYPES = [
+  const MAX_IMAGE_SIZE = 8 * 1024 * 1024;
+
+  const MAX_VIDEOS = 3;
+  const MAX_VIDEO_SIZE = 100 * 1024 * 1024;
+
+  const ALLOWED_IMAGE_TYPES = [
     "image/jpeg",
     "image/png",
     "image/webp",
     "image/gif"
   ];
 
+  const ALLOWED_VIDEO_TYPES = [
+    "video/mp4",
+    "video/webm"
+  ];
+
   let client;
   let currentEmployee = null;
+
   let selectedImages = [];
+  let selectedVideos = [];
+
   let previewUrls = [];
 
   function showAccessMessage(message) {
@@ -171,39 +185,69 @@
   function clearPreviews() {
     previewUrls.forEach(url => URL.revokeObjectURL(url));
     previewUrls = [];
-    $("image-preview").replaceChildren();
+
+    $("image-preview")?.replaceChildren();
+    $("video-preview")?.replaceChildren();
+  }
+
+  function createPreviewCard(file, index, type) {
+    const url = URL.createObjectURL(file);
+    previewUrls.push(url);
+
+    const card = document.createElement("div");
+    card.className = "preview-item";
+
+    if (type === "image") {
+      const image = document.createElement("img");
+      image.src = url;
+      image.alt = "Selected evidence preview";
+
+      card.appendChild(image);
+    } else {
+      const video = document.createElement("video");
+      video.src = url;
+      video.controls = true;
+      video.preload = "metadata";
+      video.className = "video-preview-player";
+
+      card.appendChild(video);
+    }
+
+    const caption = document.createElement("div");
+    caption.className = "preview-caption";
+    caption.textContent = file.name;
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove-image";
+    remove.textContent = "REMOVE";
+
+    remove.addEventListener("click", () => {
+      if (type === "image") {
+        selectedImages.splice(index, 1);
+      } else {
+        selectedVideos.splice(index, 1);
+      }
+
+      renderPreviews();
+    });
+
+    card.append(caption, remove);
+
+    return card;
   }
 
   function renderPreviews() {
     clearPreviews();
 
     selectedImages.forEach((file, index) => {
-      const url = URL.createObjectURL(file);
-      previewUrls.push(url);
+      const card = createPreviewCard(file, index, "image");
+      $("image-preview")?.appendChild(card);
+    });
 
-      const card = document.createElement("div");
-      card.className = "preview-item";
-
-      const image = document.createElement("img");
-      image.src = url;
-      image.alt = "Selected evidence preview";
-
-      const caption = document.createElement("div");
-      caption.className = "preview-caption";
-      caption.textContent = file.name;
-
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "remove-image";
-      remove.textContent = "REMOVE";
-
-      remove.addEventListener("click", () => {
-        selectedImages.splice(index, 1);
-        renderPreviews();
-      });
-
-      card.append(image, caption, remove);
-      $("image-preview").appendChild(card);
+    selectedVideos.forEach((file, index) => {
+      const card = createPreviewCard(file, index, "video");
+      $("video-preview")?.appendChild(card);
     });
   }
 
@@ -217,7 +261,7 @@
     }
 
     for (const file of files) {
-      if (!ALLOWED_TYPES.includes(file.type)) {
+      if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
         setMessage(
           "One or more files are not supported. Use JPG, PNG, WEBP, or GIF.",
           "error"
@@ -226,9 +270,9 @@
         return;
       }
 
-      if (file.size > MAX_FILE_SIZE) {
+      if (file.size > MAX_IMAGE_SIZE) {
         setMessage(
-          `${file.name} exceeds the 8 MB file limit.`,
+          `${file.name} exceeds the 8 MB image limit.`,
           "error"
         );
         event.target.value = "";
@@ -241,7 +285,58 @@
     event.target.value = "";
 
     setMessage(
-      `${selectedImages.length} image(s) selected. Ready for submission.`
+      `${selectedImages.length} image(s) selected.`
+    );
+  }
+
+  function getVideoType(file) {
+    if (ALLOWED_VIDEO_TYPES.includes(file.type)) {
+      return file.type;
+    }
+
+    const extension = file.name.split(".").pop().toLowerCase();
+
+    if (extension === "mp4") return "video/mp4";
+    if (extension === "webm") return "video/webm";
+
+    return null;
+  }
+
+  function handleVideoSelection(event) {
+    const files = Array.from(event.target.files || []);
+
+    if (files.length > MAX_VIDEOS) {
+      setMessage(`Maximum ${MAX_VIDEOS} videos per submission.`, "error");
+      event.target.value = "";
+      return;
+    }
+
+    for (const file of files) {
+      if (!getVideoType(file)) {
+        setMessage(
+          "Unsupported video format. Use MP4 or WebM.",
+          "error"
+        );
+        event.target.value = "";
+        return;
+      }
+
+      if (file.size > MAX_VIDEO_SIZE) {
+        setMessage(
+          `${file.name} exceeds the 100 MB video limit.`,
+          "error"
+        );
+        event.target.value = "";
+        return;
+      }
+    }
+
+    selectedVideos = files;
+    renderPreviews();
+    event.target.value = "";
+
+    setMessage(
+      `${selectedVideos.length} video(s) selected.`
     );
   }
 
@@ -251,6 +346,12 @@
       month: "short",
       year: "numeric"
     }).format(new Date(value)).toUpperCase();
+  }
+
+  function safeFileName(name) {
+    return name
+      .replace(/[^a-zA-Z0-9._-]/g, "_")
+      .slice(-100);
   }
 
   async function uploadImages() {
@@ -268,15 +369,38 @@
         `${currentEmployee.id}/${crypto.randomUUID()}.${extension}`;
 
       const { error } = await client.storage
-        .from(BUCKET)
+        .from(IMAGE_BUCKET)
         .upload(path, file, {
           contentType: file.type,
           upsert: false
         });
 
-      if (error) {
-        throw error;
-      }
+      if (error) throw error;
+
+      paths.push(path);
+    }
+
+    return paths;
+  }
+
+  async function uploadVideos() {
+    const paths = [];
+
+    for (const file of selectedVideos) {
+      const contentType = getVideoType(file);
+      const extension = contentType === "video/webm" ? "webm" : "mp4";
+
+      const path =
+        `${currentEmployee.id}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
+
+      const { error } = await client.storage
+        .from(VIDEO_BUCKET)
+        .upload(path, file, {
+          contentType,
+          upsert: false
+        });
+
+      if (error) throw error;
 
       paths.push(path);
     }
@@ -297,13 +421,18 @@
       return;
     }
 
-    if (selectedImages.length < 1) {
-      setMessage("Please select at least one image.", "error");
+    if (selectedImages.length === 0 && selectedVideos.length === 0) {
+      setMessage("Please select at least one image or video.", "error");
       return;
     }
 
     if (selectedImages.length > MAX_IMAGES) {
       setMessage(`Maximum ${MAX_IMAGES} images per submission.`, "error");
+      return;
+    }
+
+    if (selectedVideos.length > MAX_VIDEOS) {
+      setMessage(`Maximum ${MAX_VIDEOS} videos per submission.`, "error");
       return;
     }
 
@@ -313,6 +442,7 @@
 
     try {
       const imagePaths = await uploadImages();
+      const videoPaths = await uploadVideos();
 
       const { error } = await client
         .from("project_contributions")
@@ -323,6 +453,7 @@
           title,
           content,
           image_paths: imagePaths,
+          video_paths: videoPaths,
           status: "pending"
         });
 
@@ -336,6 +467,7 @@
       $("contribution-type").value = "Observation";
 
       selectedImages = [];
+      selectedVideos = [];
       clearPreviews();
 
       setMessage(
@@ -358,6 +490,29 @@
     }
   }
 
+  async function getSignedUrls(bucket, paths) {
+    const urls = {};
+
+    if (!paths || paths.length === 0) return urls;
+
+    const { data, error } = await client.storage
+      .from(bucket)
+      .createSignedUrls(paths, 3600);
+
+    if (error) {
+      console.error(`Evidence access error (${bucket}):`, error);
+      return urls;
+    }
+
+    (data || []).forEach(item => {
+      if (item.path && item.signedUrl) {
+        urls[item.path] = item.signedUrl;
+      }
+    });
+
+    return urls;
+  }
+
   async function loadApprovedContributions() {
     const container = $("approved-contributions");
 
@@ -371,6 +526,7 @@
         title,
         content,
         image_paths,
+        video_paths,
         submitted_at
       `)
       .eq("document_code", PROJECT_CODE)
@@ -397,25 +553,18 @@
       return;
     }
 
-    const allPaths = data.flatMap(entry => entry.image_paths || []);
-    let signedUrls = {};
+    const allImagePaths = data.flatMap(entry => entry.image_paths || []);
+    const allVideoPaths = data.flatMap(entry => entry.video_paths || []);
 
-    if (allPaths.length > 0) {
-      const { data: signedData, error: signedError } =
-        await client.storage
-          .from(BUCKET)
-          .createSignedUrls(allPaths, 3600);
+    const imageUrls = await getSignedUrls(
+      IMAGE_BUCKET,
+      allImagePaths
+    );
 
-      if (signedError) {
-        console.error("Image access error:", signedError);
-      } else {
-        (signedData || []).forEach(item => {
-          if (item.path && item.signedUrl) {
-            signedUrls[item.path] = item.signedUrl;
-          }
-        });
-      }
-    }
+    const videoUrls = await getSignedUrls(
+      VIDEO_BUCKET,
+      allVideoPaths
+    );
 
     data.forEach(entry => {
       const card = document.createElement("article");
@@ -441,7 +590,7 @@
       gallery.className = "approved-gallery";
 
       (entry.image_paths || []).forEach(path => {
-        const url = signedUrls[path];
+        const url = imageUrls[path];
         if (!url) return;
 
         const imageCard = document.createElement("div");
@@ -458,6 +607,28 @@
 
         imageCard.append(image, caption);
         gallery.appendChild(imageCard);
+      });
+
+      (entry.video_paths || []).forEach(path => {
+        const url = videoUrls[path];
+        if (!url) return;
+
+        const videoCard = document.createElement("div");
+        videoCard.className = "gallery-item video-gallery-item";
+
+        const video = document.createElement("video");
+        video.src = url;
+        video.controls = true;
+        video.preload = "metadata";
+        video.className = "approved-video";
+        video.setAttribute("aria-label", "Approved CERES video evidence");
+
+        const caption = document.createElement("div");
+        caption.className = "gallery-caption";
+        caption.textContent = "APPROVED VIDEO EVIDENCE";
+
+        videoCard.append(video, caption);
+        gallery.appendChild(videoCard);
       });
 
       card.appendChild(gallery);
@@ -544,9 +715,14 @@
       accessState.hidden = true;
       protectedContent.hidden = false;
 
-      $("contribution-images").addEventListener(
+      $("contribution-images")?.addEventListener(
         "change",
         handleImageSelection
+      );
+
+      $("contribution-videos")?.addEventListener(
+        "change",
+        handleVideoSelection
       );
 
       $("submit-contribution").addEventListener(
