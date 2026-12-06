@@ -15,19 +15,23 @@
   margin: 35px auto;
   padding: 20px;
 }
+
 .review-header {
   border-bottom: 1px solid #343a42;
   padding-bottom: 20px;
   margin-bottom: 25px;
 }
+
 .review-header h1 {
   font-size: 25px;
   letter-spacing: 2px;
 }
+
 .review-header p, .muted {
   color: #929ba6;
   font-size: 13px;
 }
+
 .section-heading {
   margin: 35px 0 16px;
   padding-bottom: 12px;
@@ -35,6 +39,7 @@
   font-size: 17px;
   letter-spacing: 1.5px;
 }
+
 .review-card, .history-card {
   background: #11151a;
   border: 1px solid #303740;
@@ -42,28 +47,40 @@
   margin-bottom: 18px;
   overflow-wrap: anywhere;
 }
+
 .review-card h2, .history-card h2 {
   font-size: 18px;
   margin: 0 0 8px;
 }
+
 .review-meta {
   color: #929ba6;
   font-size: 12px;
   margin: 12px 0;
   line-height: 1.8;
 }
+
 .review-content {
   white-space: pre-wrap;
   line-height: 1.6;
   color: #d9dde2;
   margin: 18px 0;
 }
+
+.evidence-heading {
+  color: #929ba6;
+  font-size: 12px;
+  letter-spacing: 1px;
+  margin: 22px 0 10px;
+}
+
 .review-images {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   margin: 18px 0;
 }
+
 .review-images img {
   width: 180px;
   height: 145px;
@@ -71,12 +88,29 @@
   border: 1px solid #424a54;
   cursor: pointer;
 }
+
+.review-videos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.review-videos video {
+  display: block;
+  width: 100%;
+  max-height: 300px;
+  background: #050709;
+  border: 1px solid #424a54;
+}
+
 .review-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 20px;
 }
+
 .review-actions button, .refresh-button {
   padding: 10px 16px;
   border: 1px solid #424a54;
@@ -84,30 +118,36 @@
   color: #e8edf2;
   cursor: pointer;
 }
+
 .review-actions button:disabled {
   opacity: .5;
   cursor: wait;
 }
+
 .review-actions .approve {
   background: #183a2b;
   border-color: #32734e;
 }
+
 .review-actions .reject {
   background: #401d22;
   border-color: #8c343e;
 }
+
 #status {
   color: #aeb8c3;
   margin: 15px 0;
   font-size: 13px;
   line-height: 1.6;
 }
+
 .empty-state {
   padding: 30px;
   border: 1px dashed #414953;
   color: #929ba6;
   text-align: center;
 }
+
 .notes-input {
   width: 100%;
   min-height: 85px;
@@ -120,6 +160,7 @@
   border: 1px solid #39434e;
   font: inherit;
 }
+
 .history-decision {
   display: inline-block;
   padding: 5px 9px;
@@ -128,14 +169,17 @@
   letter-spacing: 1px;
   border: 1px solid #414953;
 }
+
 .history-decision.approved {
   color: #8bd5a8;
   border-color: #32734e;
 }
+
 .history-decision.rejected {
   color: #ed9299;
   border-color: #8c343e;
 }
+
 #image-viewer {
   display: none;
   position: fixed;
@@ -146,11 +190,13 @@
   justify-content: center;
   padding: 25px;
 }
+
 #image-viewer img {
   max-width: 95%;
   max-height: 90vh;
   object-fit: contain;
 }
+
 #image-viewer button {
   position: absolute;
   top: 20px;
@@ -306,6 +352,7 @@
         title,
         content,
         image_paths,
+        video_paths,
         status,
         submitted_at,
         employee_id
@@ -344,7 +391,12 @@
       </div>
 
       <div class="review-content"></div>
+
+      <div class="evidence-heading">IMAGE EVIDENCE</div>
       <div class="review-images"></div>
+
+      <div class="evidence-heading">VIDEO EVIDENCE</div>
+      <div class="review-videos"></div>
 
       <label class="muted">REVIEWER NOTES (OPTIONAL)</label>
       <textarea class="notes-input" placeholder="Enter review notes..."></textarea>
@@ -382,6 +434,42 @@
           imageContainer.appendChild(img);
         });
       }
+    } else {
+      imageContainer.textContent = "No images submitted.";
+      imageContainer.classList.add("muted");
+    }
+
+    const videoContainer = card.querySelector(".review-videos");
+    const videoPaths = Array.isArray(item.video_paths)
+      ? item.video_paths
+      : [];
+
+    if (videoPaths.length > 0) {
+      const { data: signedVideos, error: videoError } =
+        await client.storage
+          .from("project-videos")
+          .createSignedUrls(videoPaths, 3600);
+
+      if (videoError) {
+        videoContainer.textContent =
+          "Video preview unavailable: " + videoError.message;
+      } else if (signedVideos) {
+        signedVideos.forEach(video => {
+          if (!video.signedUrl) return;
+
+          const player = document.createElement("video");
+          player.controls = true;
+          player.preload = "metadata";
+          player.playsInline = true;
+          player.src = video.signedUrl;
+          player.setAttribute("aria-label", "Submitted video evidence");
+
+          videoContainer.appendChild(player);
+        });
+      }
+    } else {
+      videoContainer.textContent = "No videos submitted.";
+      videoContainer.classList.add("muted");
     }
 
     card.querySelector(".approve").addEventListener("click", () => {
@@ -456,7 +544,8 @@
       .order("reviewed_at", { ascending: false });
 
     if (error) {
-      historyList.textContent = "Unable to load review history: " + error.message;
+      historyList.textContent =
+        "Unable to load review history: " + error.message;
       return;
     }
 
