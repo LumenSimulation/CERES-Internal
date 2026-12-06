@@ -43,6 +43,7 @@
   font-size: 12px;
   margin: 12px 0;
   line-height: 1.8;
+  overflow-wrap: anywhere;
 }
 .review-content {
   white-space: pre-wrap;
@@ -69,7 +70,7 @@
   gap: 10px;
   margin-top: 20px;
 }
-.review-actions button {
+.review-actions button, .refresh-button {
   padding: 10px 16px;
   border: 1px solid #424a54;
   background: #202832;
@@ -92,6 +93,8 @@
   color: #aeb8c3;
   margin: 15px 0;
   font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 .empty-state {
   padding: 30px;
@@ -139,12 +142,16 @@
 
   <div id="status">Establishing secure session...</div>
 
+  <button id="refresh-button" class="refresh-button" hidden>
+    REFRESH QUEUE
+  </button>
+
   <section id="review-list"></section>
 
 </main>
 
-<div id="image-viewer" onclick="closeImageViewer()">
-  <button onclick="closeImageViewer()">CLOSE</button>
+<div id="image-viewer">
+  <button id="close-viewer">CLOSE</button>
   <img id="viewer-image" src="" alt="Contribution image">
 </div>
 
@@ -157,6 +164,9 @@
 
   const status = document.getElementById("status");
   const list = document.getElementById("review-list");
+  const refreshButton = document.getElementById("refresh-button");
+  const imageViewer = document.getElementById("image-viewer");
+  const viewerImage = document.getElementById("viewer-image");
 
   const client = window.supabase.createClient(
     window.CERES_SUPABASE_URL,
@@ -179,44 +189,74 @@
     status.textContent = message;
   }
 
-  window.closeImageViewer = function() {
-    document.getElementById("image-viewer").style.display = "none";
-  };
+  function showImage(url) {
+    viewerImage.src = url;
+    imageViewer.style.display = "flex";
+  }
 
-  window.openImageViewer = function(url) {
-    document.getElementById("viewer-image").src = url;
-    document.getElementById("image-viewer").style.display = "flex";
-  };
+  function closeImage() {
+    imageViewer.style.display = "none";
+    viewerImage.src = "";
+  }
+
+  document.getElementById("close-viewer")
+    .addEventListener("click", closeImage);
+
+  imageViewer.addEventListener("click", event => {
+    if (event.target === imageViewer) closeImage();
+  });
 
   async function initialize() {
+    if (!window.CERES_SUPABASE_URL || !window.CERES_SUPABASE_KEY) {
+      showStatus("CONFIGURATION ERROR — Supabase configuration is missing.");
+      return;
+    }
+
     const { data: sessionData, error: sessionError } =
       await client.auth.getSession();
 
-    if (sessionError || !sessionData.session) {
-      showStatus("ACCESS DENIED — Please sign in first.");
-      list.innerHTML = "";
+    if (sessionError) {
+      showStatus("SESSION ERROR — " + sessionError.message);
+      return;
+    }
+
+    if (!sessionData.session) {
+      showStatus("ACCESS DENIED — Please sign in through the CERES login page first.");
       return;
     }
 
     adminUser = sessionData.session.user;
 
-    const { data: adminRecord, error: adminError } = await client
-      .from("ceres_admins")
-      .select("user_id")
-      .eq("user_id", adminUser.id)
-      .maybeSingle();
+    showStatus("Verifying administrator authorization...");
 
-    if (adminError || !adminRecord) {
-      showStatus("ACCESS DENIED — Administrator clearance required.");
-      list.innerHTML = "";
+    // Verify the actual signed-in user through Supabase.
+    const { data: adminCheck, error: adminError } =
+      await client.rpc("is_ceres_admin");
+
+    if (adminError) {
+      showStatus(
+        "ADMINISTRATOR VERIFICATION ERROR — " + adminError.message
+      );
       return;
     }
 
+    if (adminCheck !== true) {
+      showStatus(
+        "ACCESS DENIED — Supabase reports that this signed-in account is not an administrator."
+      );
+      return;
+    }
+
+    refreshButton.hidden = false;
     showStatus("Administrator verified. Loading submissions...");
+
     await loadContributions();
   }
 
   async function loadContributions() {
+    list.innerHTML = "";
+    showStatus("Loading pending contributions...");
+
     const { data, error } = await client
       .from("project_contributions")
       .select(`
@@ -234,20 +274,18 @@
       .order("submitted_at", { ascending: true });
 
     if (error) {
-      showStatus("Unable to load submissions: " + error.message);
+      showStatus("DATABASE ERROR — " + error.message);
       return;
     }
-
-    list.innerHTML = "";
 
     if (!data || data.length === 0) {
       list.innerHTML =
         '<div class="empty-state">NO PENDING CONTRIBUTIONS</div>';
-      showStatus("Review queue clear.");
+      showStatus("Administrator verified. Review queue is clear.");
       return;
     }
 
-    showStatus(data.length + " pending contribution(s).");
+    showStatus(data.length + " pending contribution(s) found.");
 
     for (const contribution of data) {
       await renderContribution(contribution);
@@ -257,35 +295,6 @@
   async function renderContribution(item) {
     const card = document.createElement("article");
     card.className = "review-card";
-    card.id = "contribution-" + item.id;
-
-    const imagePaths = Array.isArray(item.image_paths)
-      ? item.image_paths
-      : [];
-
-    let imageHTML = "";
-
-    if (imagePaths.length > 0) {
-      const { data: signedImages, error: imageError } = await client.storage
-        .from("project-contributions")
-        .createSignedUrls(imagePaths, 3600);
-
-      if (!imageError && signedImages) {
-        imageHTML = `
-          <div class="review-images">
-            ${signedImages.map(image => image.signedUrl ? `
-              <img
-                src="${escapeHTML(image.signedUrl)}"
-                alt="Submitted evidence"
-                onclick="openImageViewer('${escapeHTML(image.signedUrl)}')"
-              >
-            ` : "").join("")}
-          </div>
-        `;
-      } else {
-        imageHTML = '<p class="muted">Image preview unavailable.</p>';
-      }
-    }
 
     card.innerHTML = `
       <div class="muted">${escapeHTML(item.document_code)}</div>
@@ -294,27 +303,58 @@
       <div class="review-meta">
         TYPE: ${escapeHTML(item.contribution_type)}<br>
         EMPLOYEE RECORD: ${escapeHTML(item.employee_id)}<br>
-        SUBMITTED: ${escapeHTML(new Date(item.submitted_at).toLocaleString())}
+        SUBMITTED: ${escapeHTML(
+          new Date(item.submitted_at).toLocaleString()
+        )}
       </div>
 
-      <div class="review-content">${escapeHTML(item.content || "No written description provided.")}</div>
-
-      ${imageHTML}
+      <div class="review-content"></div>
+      <div class="review-images"></div>
 
       <div class="review-actions">
-        <button class="approve" data-action="approved">
-          APPROVE
-        </button>
-        <button class="reject" data-action="rejected">
-          REJECT
-        </button>
+        <button class="approve">APPROVE</button>
+        <button class="reject">REJECT</button>
       </div>
     `;
 
-    card.querySelectorAll("button").forEach(button => {
-      button.addEventListener("click", () =>
-        reviewContribution(item.id, button.dataset.action, card)
-      );
+    card.querySelector(".review-content").textContent =
+      item.content || "No written description provided.";
+
+    const imageContainer = card.querySelector(".review-images");
+    const imagePaths = Array.isArray(item.image_paths)
+      ? item.image_paths
+      : [];
+
+    if (imagePaths.length > 0) {
+      const { data: signedImages, error: imageError } =
+        await client.storage
+          .from("project-contributions")
+          .createSignedUrls(imagePaths, 3600);
+
+      if (imageError) {
+        imageContainer.textContent = "Image preview unavailable.";
+      } else if (signedImages) {
+        signedImages.forEach(image => {
+          if (!image.signedUrl) return;
+
+          const img = document.createElement("img");
+          img.src = image.signedUrl;
+          img.alt = "Submitted evidence";
+          img.addEventListener("click", () =>
+            showImage(image.signedUrl)
+          );
+
+          imageContainer.appendChild(img);
+        });
+      }
+    }
+
+    card.querySelector(".approve").addEventListener("click", () => {
+      reviewContribution(item.id, "approved", card);
+    });
+
+    card.querySelector(".reject").addEventListener("click", () => {
+      reviewContribution(item.id, "rejected", card);
     });
 
     list.appendChild(card);
@@ -330,7 +370,7 @@
     const buttons = card.querySelectorAll("button");
     buttons.forEach(button => button.disabled = true);
 
-    const { error } = await client
+    const { data, error } = await client
       .from("project_contributions")
       .update({
         status: decision,
@@ -338,7 +378,8 @@
         reviewer_id: adminUser.id
       })
       .eq("id", id)
-      .eq("status", "pending");
+      .eq("status", "pending")
+      .select("id");
 
     if (error) {
       alert("Review failed: " + error.message);
@@ -346,8 +387,14 @@
       return;
     }
 
+    if (!data || data.length === 0) {
+      alert("No contribution was updated. Refresh the queue and try again.");
+      buttons.forEach(button => button.disabled = false);
+      return;
+    }
+
     card.remove();
-    showStatus("Contribution " + decision + ".");
+    showStatus("Contribution successfully " + decision + ".");
 
     if (!list.querySelector(".review-card")) {
       list.innerHTML =
@@ -355,10 +402,14 @@
     }
   }
 
+  refreshButton.addEventListener("click", loadContributions);
+
   client.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_OUT" || !session) {
-      showStatus("Session ended. Please sign in again.");
+      adminUser = null;
+      refreshButton.hidden = true;
       list.innerHTML = "";
+      showStatus("Session ended. Please sign in again.");
     }
   });
 
