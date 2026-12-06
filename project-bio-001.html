@@ -16,28 +16,35 @@
 </div>
 
 <div class="shell" id="protected-content" hidden>
+
 <aside class="sidebar">
-<a class="brand" href="dashboard.html">
-  <span class="mark">C</span>
-  <span><strong>CERES</strong><small>INTERNAL NETWORK</small></span>
-</a>
+  <a class="brand" href="dashboard.html">
+    <span class="mark">C</span>
+    <span><strong>CERES</strong><small>INTERNAL NETWORK</small></span>
+  </a>
 
-<div class="side-label">WORKSPACE</div>
-<a class="nav" href="dashboard.html">▦ <span>Dashboard</span></a>
-<a class="nav active" href="library.html">▤ <span>Research library</span></a>
-<a class="nav" href="library.html#projects">◈ <span>Project catalogue</span></a>
+  <div class="side-label">WORKSPACE</div>
+  <a class="nav" href="dashboard.html">▦ <span>Dashboard</span></a>
+  <a class="nav active" href="library.html">▤ <span>Research library</span></a>
+  <a class="nav" href="library.html#projects">◈ <span>Project catalogue</span></a>
 
-<div class="side-bottom">
-  <div class="secure"><i></i> INTERNAL SYSTEM<br><b>CONNECTION ENCRYPTED</b></div>
-  <small>TERMINAL BUILD 04.11.26</small>
-</div>
+  <div class="side-bottom">
+    <div class="secure">
+      <i></i> INTERNAL SYSTEM<br>
+      <b>CONNECTION ENCRYPTED</b>
+    </div>
+    <small>TERMINAL BUILD 04.11.26</small>
+  </div>
 </aside>
 
 <main class="main">
+
 <div class="crumb">
   <a href="library.html">RESEARCH ARCHIVE</a>
-  <span>/</span><span>PROJECT RECORD</span>
-  <span>/</span><b>CERES-BIO-001</b>
+  <span>/</span>
+  <span>PROJECT RECORD</span>
+  <span>/</span>
+  <b>CERES-BIO-001</b>
 </div>
 
 <header class="project-head">
@@ -46,7 +53,10 @@
     <h1 id="project-title">Loading record...</h1>
     <div class="project-id">CERES-BIO-001 <span>•</span> REVISION 03</div>
   </div>
-  <div class="stamp">ACTIVE<br><small>CONTROLLED STUDY</small></div>
+  <div class="stamp">
+    ACTIVE<br>
+    <small>CONTROLLED STUDY</small>
+  </div>
 </header>
 
 <section class="warning">
@@ -65,6 +75,7 @@
 </section>
 
 <div class="layout">
+
 <div class="document">
 
 <section class="doc-section" id="abstract">
@@ -83,7 +94,9 @@
   <span class="section-no">03 / OBSERVATIONS</span>
   <h2>Initial findings</h2>
   <div id="observations-content"></div>
-  <p class="redacted-note">[ Detailed measurements, sample identifiers, and laboratory notes withheld from this summary. ]</p>
+  <p class="redacted-note">
+    [ Detailed measurements, sample identifiers, and laboratory notes withheld from this summary. ]
+  </p>
 </section>
 
 <section class="doc-section" id="direction">
@@ -98,48 +111,135 @@
   <div class="history" id="history-content"></div>
 </section>
 
+<!-- RESEARCH CONTRIBUTIONS -->
+
+<section class="doc-section" id="contributions">
+
+  <span class="section-no">06 / RESEARCH CONTRIBUTIONS</span>
+
+  <h2>Research contributions</h2>
+
+  <p>
+    Authorized personnel may submit observations, research notes,
+    questions, and proposals for this project. All submissions
+    are subject to administrative review.
+  </p>
+
+  <div id="contribution-message" role="status"></div>
+
+  <div class="contribution-form">
+
+    <label for="contribution-type">CONTRIBUTION TYPE</label>
+
+    <select id="contribution-type">
+      <option value="Observation">Observation</option>
+      <option value="Research Note">Research Note</option>
+      <option value="Question">Question</option>
+      <option value="Proposal">Proposal</option>
+    </select>
+
+    <label for="contribution-title">TITLE</label>
+
+    <input
+      id="contribution-title"
+      type="text"
+      maxlength="120"
+      placeholder="Enter a contribution title"
+    >
+
+    <label for="contribution-content">CONTRIBUTION</label>
+
+    <textarea
+      id="contribution-content"
+      maxlength="5000"
+      rows="6"
+      placeholder="Enter your research contribution..."
+    ></textarea>
+
+    <button id="submit-contribution" type="button">
+      SUBMIT FOR REVIEW
+    </button>
+
+    <p class="rail-note">
+      Submissions are private until approved by CERES Administration.
+    </p>
+
+  </div>
+
+  <h2>Approved contributions</h2>
+
+  <div id="approved-contributions">
+    Loading approved contributions...
+  </div>
+
+</section>
+
 <div class="bottom-warning">
   END OF AUTHORIZED SUMMARY
   <span>ADDITIONAL ATTACHMENTS: 07 / ACCESS VARIES</span>
 </div>
+
 </div>
+
+<!-- RIGHT SIDEBAR -->
 
 <aside class="right-rail">
-<div class="rail-card">
-  <span class="eyebrow">FILE NAVIGATION</span>
-  <a href="#abstract">01 &nbsp; Abstract</a>
-  <a href="#objectives">02 &nbsp; Objectives</a>
-  <a href="#observations">03 &nbsp; Observations</a>
-  <a href="#direction">04 &nbsp; Current direction</a>
-  <a href="#history">05 &nbsp; Record history</a>
-</div>
 
-<div class="rail-card">
-  <span class="eyebrow">RELATED RECORDS</span>
-  <div class="related">
-    <b>CERES-BIO-001-A</b>
-    <small>Initial recovery report</small>
-    <em>LEVEL 03</em>
+  <div class="rail-card">
+    <span class="eyebrow">FILE NAVIGATION</span>
+    <a href="#abstract">01 &nbsp; Abstract</a>
+    <a href="#objectives">02 &nbsp; Objectives</a>
+    <a href="#observations">03 &nbsp; Observations</a>
+    <a href="#direction">04 &nbsp; Current direction</a>
+    <a href="#history">05 &nbsp; Record history</a>
+    <a href="#contributions">06 &nbsp; Contributions</a>
   </div>
-  <div class="related">
-    <b>CERES-BIO-001-B</b>
-    <small>Sample analysis series</small>
-    <em>LEVEL 02</em>
-  </div>
-  <div class="related">
-    <b>CERES-BIO-001-C</b>
-    <small>Containment assessment</small>
-    <em>LEVEL 03</em>
-  </div>
-  <p class="rail-note">Some related records may require additional authorization.</p>
-</div>
 
-<div class="rail-card">
-  <span class="eyebrow">DOCUMENT CONTROL</span>
-  <div class="control-row"><span>RECORD OWNER</span><b>BIOLOGICAL RESEARCH</b></div>
-  <div class="control-row"><span>REVIEW CYCLE</span><b>90 DAYS</b></div>
-  <div class="control-row"><span>EXPORT STATUS</span><b class="red">DISABLED</b></div>
-</div>
+  <div class="rail-card">
+    <span class="eyebrow">RELATED RECORDS</span>
+
+    <div class="related">
+      <b>CERES-BIO-001-A</b>
+      <small>Initial recovery report</small>
+      <em>LEVEL 03</em>
+    </div>
+
+    <div class="related">
+      <b>CERES-BIO-001-B</b>
+      <small>Sample analysis series</small>
+      <em>LEVEL 02</em>
+    </div>
+
+    <div class="related">
+      <b>CERES-BIO-001-C</b>
+      <small>Containment assessment</small>
+      <em>LEVEL 03</em>
+    </div>
+
+    <p class="rail-note">
+      Some related records may require additional authorization.
+    </p>
+  </div>
+
+  <div class="rail-card">
+    <span class="eyebrow">DOCUMENT CONTROL</span>
+
+    <div class="control-row">
+      <span>RECORD OWNER</span>
+      <b>BIOLOGICAL RESEARCH</b>
+    </div>
+
+    <div class="control-row">
+      <span>REVIEW CYCLE</span>
+      <b>90 DAYS</b>
+    </div>
+
+    <div class="control-row">
+      <span>EXPORT STATUS</span>
+      <b class="red">DISABLED</b>
+    </div>
+  </div>
+
 </aside>
 </div>
 
@@ -147,11 +247,13 @@
   <span>CERES INTERNAL RECORDS SYSTEM</span>
   <span>FICTIONAL DEMONSTRATION DOCUMENT · NO REAL RESEARCH DATA</span>
 </footer>
+
 </main>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="project.js"></script>
+
 </body>
 </html>
