@@ -8,7 +8,201 @@
 <title>CERES-BIO-001 | Internal Records</title>
 <link rel="stylesheet" href="library.css">
 <link rel="stylesheet" href="project.css">
+
+<style>
+/* CERES Research Evidence Gallery */
+
+.contribution-panel {
+  margin: 24px 0 36px;
+  padding: 22px;
+  background: #10151b;
+  border: 1px solid #303943;
+}
+
+.contribution-panel label {
+  display: block;
+  margin: 18px 0 8px;
+  color: #929daa;
+  font: 11px monospace;
+  letter-spacing: 1px;
+}
+
+.contribution-panel input,
+.contribution-panel select,
+.contribution-panel textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  color: #e1e6eb;
+  background: #090d12;
+  border: 1px solid #303943;
+  border-radius: 2px;
+  font: inherit;
+}
+
+.contribution-panel textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.contribution-panel input:focus,
+.contribution-panel select:focus,
+.contribution-panel textarea:focus {
+  outline: 1px solid #547c9c;
+}
+
+.upload-area {
+  display: block;
+  margin-top: 18px;
+  padding: 28px 18px;
+  text-align: center;
+  border: 1px dashed #526477;
+  background: #0b1118;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.upload-area:hover {
+  border-color: #83a8c8;
+  background: #111c27;
+}
+
+.upload-area strong {
+  display: block;
+  margin-bottom: 7px;
+  color: #dce5ed;
+}
+
+.upload-area small {
+  color: #8995a2;
+}
+
+.upload-area input {
+  display: none;
+}
+
+.preview-grid,
+.approved-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.preview-item,
+.gallery-item {
+  min-width: 0;
+  overflow: hidden;
+  background: #0b1016;
+  border: 1px solid #303943;
+}
+
+.preview-item img,
+.gallery-item img {
+  display: block;
+  width: 100%;
+  height: 145px;
+  object-fit: cover;
+  background: #080b0f;
+}
+
+.preview-caption,
+.gallery-caption {
+  padding: 10px;
+  color: #aeb8c3;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.remove-image {
+  margin: 0 10px 10px;
+  padding: 5px 9px;
+  color: #e0a0a0;
+  background: transparent;
+  border: 1px solid #744747;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.contribution-submit {
+  margin-top: 20px;
+  padding: 12px 18px;
+  color: #f0f3f6;
+  background: #294762;
+  border: 1px solid #52799b;
+  cursor: pointer;
+  font: 12px monospace;
+  letter-spacing: 1px;
+}
+
+.contribution-submit:hover {
+  background: #365d7e;
+}
+
+.contribution-submit:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+.contribution-message {
+  margin: 12px 0;
+  color: #b6c5d3;
+  font-size: 13px;
+}
+
+.contribution-message.error {
+  color: #e19a9a;
+}
+
+.contribution-message.success {
+  color: #91c5a0;
+}
+
+.contribution-entry {
+  margin: 18px 0;
+  padding: 16px;
+  background: #10151b;
+  border: 1px solid #303943;
+}
+
+.contribution-entry h3 {
+  margin: 8px 0;
+  color: #e0e6ec;
+}
+
+.contribution-entry p {
+  color: #aeb8c3;
+  white-space: pre-wrap;
+}
+
+.contribution-entry .entry-meta {
+  color: #8293a4;
+  font: 10px monospace;
+  letter-spacing: 1px;
+}
+
+.contribution-empty {
+  padding: 24px;
+  color: #8995a2;
+  background: #10151b;
+  border: 1px dashed #303943;
+  text-align: center;
+  font: 12px monospace;
+}
+
+@media (max-width: 600px) {
+  .contribution-panel {
+    padding: 14px;
+  }
+
+  .preview-grid,
+  .approved-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+</style>
 </head>
+
 <body>
 
 <div id="access-state" style="padding:40px;color:#d9dde2;font-family:monospace;">
@@ -115,22 +309,24 @@
 
 <section class="doc-section" id="contributions">
 
-  <span class="section-no">06 / RESEARCH CONTRIBUTIONS</span>
-
+  <span class="section-no">06 / PERSONNEL EVIDENCE</span>
   <h2>Research contributions</h2>
 
   <p>
-    Authorized personnel may submit observations, research notes,
-    questions, and proposals for this project. All submissions
-    are subject to administrative review.
+    Authorized personnel may submit photographic evidence,
+    observations, research notes, questions, and proposals.
+    All submissions are subject to administrative review.
   </p>
 
-  <div id="contribution-message" role="status"></div>
+  <div class="contribution-panel">
 
-  <div class="contribution-form">
+    <span class="eyebrow">NEW PERSONNEL SUBMISSION</span>
 
-    <label for="contribution-type">CONTRIBUTION TYPE</label>
+    <div id="contribution-message" class="contribution-message" role="status">
+      Preparing submission interface...
+    </div>
 
+    <label for="contribution-type">SUBMISSION CLASSIFICATION</label>
     <select id="contribution-type">
       <option value="Observation">Observation</option>
       <option value="Research Note">Research Note</option>
@@ -138,38 +334,51 @@
       <option value="Proposal">Proposal</option>
     </select>
 
-    <label for="contribution-title">TITLE</label>
-
+    <label for="contribution-title">RECORD TITLE</label>
     <input
       id="contribution-title"
       type="text"
       maxlength="120"
-      placeholder="Enter a contribution title"
+      placeholder="e.g. Vessel exterior — secondary observation"
     >
 
-    <label for="contribution-content">CONTRIBUTION</label>
-
+    <label for="contribution-content">DESCRIPTION / NOTES (OPTIONAL)</label>
     <textarea
       id="contribution-content"
       maxlength="5000"
-      rows="6"
-      placeholder="Enter your research contribution..."
+      placeholder="Provide context for the submitted evidence..."
     ></textarea>
 
-    <button id="submit-contribution" type="button">
-      SUBMIT FOR REVIEW
+    <label>PHOTOGRAPHIC EVIDENCE</label>
+
+    <label class="upload-area" for="contribution-images">
+      <strong>＋ SELECT IMAGE FILES</strong>
+      <small>Choose up to 5 images · JPG, PNG, WEBP or GIF · 8 MB maximum each</small>
+      <input
+        id="contribution-images"
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        multiple
+      >
+    </label>
+
+    <div id="image-preview" class="preview-grid"></div>
+
+    <button id="submit-contribution" class="contribution-submit" type="button">
+      SUBMIT EVIDENCE FOR REVIEW
     </button>
 
     <p class="rail-note">
-      Submissions are private until approved by CERES Administration.
+      All submissions remain restricted until reviewed and approved by CERES Administration.
     </p>
 
   </div>
 
-  <h2>Approved contributions</h2>
+  <span class="section-no">APPROVED PERSONNEL RECORDS</span>
+  <h2>Evidence gallery</h2>
 
   <div id="approved-contributions">
-    Loading approved contributions...
+    <div class="contribution-empty">RETRIEVING APPROVED RECORDS...</div>
   </div>
 
 </section>
@@ -180,8 +389,6 @@
 </div>
 
 </div>
-
-<!-- RIGHT SIDEBAR -->
 
 <aside class="right-rail">
 
