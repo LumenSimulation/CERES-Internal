@@ -2,14 +2,32 @@
 (() => {
   "use strict";
 
-  const accessState = document.getElementById("access-state");
-  const protectedContent = document.getElementById("protected-content");
+  const $ = id => document.getElementById(id);
 
-  const showAccessMessage = (message) => {
+  const accessState = $("access-state");
+  const protectedContent = $("protected-content");
+
+  const BUCKET = "project-contributions";
+  const PROJECT_CODE = "CERES-BIO-001";
+  const MAX_IMAGES = 5;
+  const MAX_FILE_SIZE = 8 * 1024 * 1024;
+  const ALLOWED_TYPES = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif"
+  ];
+
+  let client;
+  let currentEmployee = null;
+  let selectedImages = [];
+  let previewUrls = [];
+
+  function showAccessMessage(message) {
     accessState.textContent = message;
     accessState.hidden = false;
     protectedContent.hidden = true;
-  };
+  }
 
   const configUrl = window.CERES_SUPABASE_URL;
   const configKey = window.CERES_SUPABASE_KEY;
@@ -19,7 +37,7 @@
     return;
   }
 
-  const client = window.supabase.createClient(configUrl, configKey);
+  client = window.supabase.createClient(configUrl, configKey);
 
   function waitForInitialSession() {
     return new Promise((resolve, reject) => {
@@ -58,8 +76,18 @@
     });
   }
 
+  function setMessage(message, type = "") {
+    const element = $("contribution-message");
+    if (!element) return;
+
+    element.textContent = message;
+    element.className = "contribution-message";
+
+    if (type) element.classList.add(type);
+  }
+
   function addParagraphs(containerId, paragraphs) {
-    const container = document.getElementById(containerId);
+    const container = $(containerId);
     container.replaceChildren();
 
     paragraphs.forEach(text => {
@@ -80,18 +108,21 @@
       throw new Error("The project record content could not be read.");
     }
 
-    if (!record || !Array.isArray(record.abstract) ||
-        !Array.isArray(record.objectives) ||
-        !Array.isArray(record.observations) ||
-        !Array.isArray(record.direction) ||
-        !Array.isArray(record.history)) {
+    if (
+      !record ||
+      !Array.isArray(record.abstract) ||
+      !Array.isArray(record.objectives) ||
+      !Array.isArray(record.observations) ||
+      !Array.isArray(record.direction) ||
+      !Array.isArray(record.history)
+    ) {
       throw new Error("The project record is incomplete or incorrectly formatted.");
     }
 
     addParagraphs("abstract-content", record.abstract);
     addParagraphs("direction-content", record.direction);
 
-    const objectives = document.getElementById("objectives-content");
+    const objectives = $("objectives-content");
     objectives.replaceChildren();
 
     record.objectives.forEach(text => {
@@ -100,7 +131,7 @@
       objectives.appendChild(item);
     });
 
-    const observations = document.getElementById("observations-content");
+    const observations = $("observations-content");
     observations.replaceChildren();
 
     record.observations.forEach(entry => {
@@ -117,7 +148,7 @@
       observations.appendChild(box);
     });
 
-    const history = document.getElementById("history-content");
+    const history = $("history-content");
     history.replaceChildren();
 
     record.history.forEach(entry => {
@@ -137,6 +168,303 @@
     });
   }
 
+  function clearPreviews() {
+    previewUrls.forEach(url => URL.revokeObjectURL(url));
+    previewUrls = [];
+    $("image-preview").replaceChildren();
+  }
+
+  function renderPreviews() {
+    clearPreviews();
+
+    selectedImages.forEach((file, index) => {
+      const url = URL.createObjectURL(file);
+      previewUrls.push(url);
+
+      const card = document.createElement("div");
+      card.className = "preview-item";
+
+      const image = document.createElement("img");
+      image.src = url;
+      image.alt = "Selected evidence preview";
+
+      const caption = document.createElement("div");
+      caption.className = "preview-caption";
+      caption.textContent = file.name;
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "remove-image";
+      remove.textContent = "REMOVE";
+
+      remove.addEventListener("click", () => {
+        selectedImages.splice(index, 1);
+        renderPreviews();
+      });
+
+      card.append(image, caption, remove);
+      $("image-preview").appendChild(card);
+    });
+  }
+
+  function handleImageSelection(event) {
+    const files = Array.from(event.target.files || []);
+
+    if (files.length > MAX_IMAGES) {
+      setMessage(`Maximum ${MAX_IMAGES} images per submission.`, "error");
+      event.target.value = "";
+      return;
+    }
+
+    for (const file of files) {
+      if (!ALLOWED_TYPES.includes(file.type)) {
+        setMessage(
+          "One or more files are not supported. Use JPG, PNG, WEBP, or GIF.",
+          "error"
+        );
+        event.target.value = "";
+        return;
+      }
+
+      if (file.size > MAX_FILE_SIZE) {
+        setMessage(
+          `${file.name} exceeds the 8 MB file limit.`,
+          "error"
+        );
+        event.target.value = "";
+        return;
+      }
+    }
+
+    selectedImages = files;
+    renderPreviews();
+    event.target.value = "";
+
+    setMessage(
+      `${selectedImages.length} image(s) selected. Ready for submission.`
+    );
+  }
+
+  function formatDate(value) {
+    return new Intl.DateTimeFormat("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    }).format(new Date(value)).toUpperCase();
+  }
+
+  async function uploadImages() {
+    const paths = [];
+
+    for (const file of selectedImages) {
+      const extension = ({
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp",
+        "image/gif": "gif"
+      })[file.type];
+
+      const path =
+        `${currentEmployee.id}/${crypto.randomUUID()}.${extension}`;
+
+      const { error } = await client.storage
+        .from(BUCKET)
+        .upload(path, file, {
+          contentType: file.type,
+          upsert: false
+        });
+
+      if (error) {
+        throw error;
+      }
+
+      paths.push(path);
+    }
+
+    return paths;
+  }
+
+  async function submitContribution() {
+    const button = $("submit-contribution");
+
+    const type = $("contribution-type").value;
+    const title = $("contribution-title").value.trim();
+    const content = $("contribution-content").value.trim();
+
+    if (!title) {
+      setMessage("Please provide a record title.", "error");
+      $("contribution-title").focus();
+      return;
+    }
+
+    if (selectedImages.length < 1) {
+      setMessage("Please select at least one image.", "error");
+      return;
+    }
+
+    if (selectedImages.length > MAX_IMAGES) {
+      setMessage(`Maximum ${MAX_IMAGES} images per submission.`, "error");
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "UPLOADING EVIDENCE...";
+    setMessage("Uploading your evidence to the secure CERES archive...");
+
+    try {
+      const imagePaths = await uploadImages();
+
+      const { error } = await client
+        .from("project_contributions")
+        .insert({
+          document_code: PROJECT_CODE,
+          employee_id: currentEmployee.id,
+          contribution_type: type,
+          title,
+          content,
+          image_paths: imagePaths,
+          status: "pending"
+        });
+
+      if (error) {
+        console.error("Contribution submission failed:", error);
+        throw error;
+      }
+
+      $("contribution-title").value = "";
+      $("contribution-content").value = "";
+      $("contribution-type").value = "Observation";
+
+      selectedImages = [];
+      clearPreviews();
+
+      setMessage(
+        "SUBMISSION RECEIVED — Your evidence is awaiting administrative review. It will appear in the gallery only if approved.",
+        "success"
+      );
+
+    } catch (error) {
+      console.error("Evidence upload error:", error);
+
+      setMessage(
+        error.message
+          ? `Submission failed: ${error.message}`
+          : "Submission failed. Please contact CERES Administration.",
+        "error"
+      );
+    } finally {
+      button.disabled = false;
+      button.textContent = "SUBMIT EVIDENCE FOR REVIEW";
+    }
+  }
+
+  async function loadApprovedContributions() {
+    const container = $("approved-contributions");
+
+    container.replaceChildren();
+
+    const { data, error } = await client
+      .from("project_contributions")
+      .select(`
+        id,
+        contribution_type,
+        title,
+        content,
+        image_paths,
+        submitted_at
+      `)
+      .eq("document_code", PROJECT_CODE)
+      .eq("status", "approved")
+      .order("submitted_at", { ascending: false });
+
+    if (error) {
+      console.error("Approved contributions lookup failed:", error);
+
+      const message = document.createElement("div");
+      message.className = "contribution-empty";
+      message.textContent = "UNABLE TO RETRIEVE APPROVED CONTRIBUTIONS.";
+
+      container.appendChild(message);
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "contribution-empty";
+      empty.textContent = "NO APPROVED PERSONNEL CONTRIBUTIONS ON FILE.";
+
+      container.appendChild(empty);
+      return;
+    }
+
+    const allPaths = data.flatMap(entry => entry.image_paths || []);
+    let signedUrls = {};
+
+    if (allPaths.length > 0) {
+      const { data: signedData, error: signedError } =
+        await client.storage
+          .from(BUCKET)
+          .createSignedUrls(allPaths, 3600);
+
+      if (signedError) {
+        console.error("Image access error:", signedError);
+      } else {
+        (signedData || []).forEach(item => {
+          if (item.path && item.signedUrl) {
+            signedUrls[item.path] = item.signedUrl;
+          }
+        });
+      }
+    }
+
+    data.forEach(entry => {
+      const card = document.createElement("article");
+      card.className = "contribution-entry";
+
+      const meta = document.createElement("div");
+      meta.className = "entry-meta";
+      meta.textContent =
+        `${entry.contribution_type.toUpperCase()} / ${formatDate(entry.submitted_at)}`;
+
+      const heading = document.createElement("h3");
+      heading.textContent = entry.title;
+
+      card.append(meta, heading);
+
+      if (entry.content) {
+        const description = document.createElement("p");
+        description.textContent = entry.content;
+        card.appendChild(description);
+      }
+
+      const gallery = document.createElement("div");
+      gallery.className = "approved-gallery";
+
+      (entry.image_paths || []).forEach(path => {
+        const url = signedUrls[path];
+        if (!url) return;
+
+        const imageCard = document.createElement("div");
+        imageCard.className = "gallery-item";
+
+        const image = document.createElement("img");
+        image.src = url;
+        image.alt = "Approved CERES research evidence";
+        image.loading = "lazy";
+
+        const caption = document.createElement("div");
+        caption.className = "gallery-caption";
+        caption.textContent = "APPROVED EVIDENCE";
+
+        imageCard.append(image, caption);
+        gallery.appendChild(imageCard);
+      });
+
+      card.appendChild(gallery);
+      container.appendChild(card);
+    });
+  }
+
   async function loadProject() {
     accessState.textContent = "RESTORING SECURE CERES SESSION...";
 
@@ -147,10 +475,33 @@
       return;
     }
 
+    accessState.textContent = "VERIFYING PERSONNEL AUTHORIZATION...";
+
+    const { data: employee, error: employeeError } = await client
+      .from("employees")
+      .select(`
+        id,
+        employee_number,
+        character_name,
+        clearance_level,
+        employment_status
+      `)
+      .eq("auth_user_id", session.user.id)
+      .maybeSingle();
+
+    if (employeeError || !employee || employee.employment_status !== "active") {
+      console.error("Employee verification failed:", employeeError);
+
+      showAccessMessage(
+        "ACCESS DENIED — An active CERES personnel record could not be verified."
+      );
+      return;
+    }
+
+    currentEmployee = employee;
+
     accessState.textContent = "VERIFYING DOCUMENT CLEARANCE...";
 
-    // Supabase RLS checks the employee's actual clearance.
-    // Unauthorized records are not returned to this browser.
     const { data, error } = await client
       .from("library_documents")
       .select(`
@@ -161,12 +512,13 @@
         minimum_clearance,
         content
       `)
-      .eq("document_code", "CERES-BIO-001")
+      .eq("document_code", PROJECT_CODE)
       .eq("published", true)
       .maybeSingle();
 
     if (error) {
       console.error("Project record lookup failed:", error);
+
       showAccessMessage(
         "Unable to verify document authorization. Please refresh or contact Administration."
       );
@@ -183,18 +535,30 @@
     try {
       loadProjectContent(data.content);
 
-      document.getElementById("project-title").textContent = data.title;
-      document.getElementById("project-status").textContent =
-        data.document_status.toUpperCase();
-
-      document.getElementById("project-clearance").textContent =
+      $("project-title").textContent = data.title;
+      $("project-status").textContent = data.document_status.toUpperCase();
+      $("project-clearance").textContent =
         `LEVEL ${String(data.minimum_clearance).padStart(2, "0")}`;
-
-      document.getElementById("project-department").textContent =
-        data.department.toUpperCase();
+      $("project-department").textContent = data.department.toUpperCase();
 
       accessState.hidden = true;
       protectedContent.hidden = false;
+
+      $("contribution-images").addEventListener(
+        "change",
+        handleImageSelection
+      );
+
+      $("submit-contribution").addEventListener(
+        "click",
+        submitContribution
+      );
+
+      setMessage(
+        `Submission interface ready. Personnel record: ${employee.employee_number}.`
+      );
+
+      await loadApprovedContributions();
 
       document.querySelectorAll('.rail-card a[href^="#"]').forEach(link => {
         link.addEventListener("click", event => {
@@ -212,6 +576,7 @@
 
     } catch (error) {
       console.error("Project content error:", error);
+
       showAccessMessage(
         "The authorized record could not be displayed. Contact Administration."
       );
@@ -220,8 +585,10 @@
 
   loadProject().catch(error => {
     console.error("CERES project page error:", error);
+
     showAccessMessage(
       "A network error occurred while restoring your secure session. Please refresh."
     );
   });
+
 })();
