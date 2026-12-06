@@ -22,18 +22,57 @@
 
   const client = window.supabase.createClient(configUrl, configKey);
 
+  // Wait until Supabase has restored the saved login session.
+  function waitForInitialSession() {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      let subscription;
+
+      const finish = (session, error = null) => {
+        if (settled) return;
+        settled = true;
+
+        window.clearTimeout(timeout);
+        subscription?.unsubscribe();
+
+        if (error) reject(error);
+        else resolve(session);
+      };
+
+      const timeout = window.setTimeout(async () => {
+        try {
+          const { data, error } = await client.auth.getSession();
+          finish(data?.session ?? null, error);
+        } catch (error) {
+          finish(null, error);
+        }
+      }, 10000);
+
+      const { data } = client.auth.onAuthStateChange(
+        (event, session) => {
+          if (event === "INITIAL_SESSION") {
+            finish(session);
+          }
+        }
+      );
+
+      subscription = data.subscription;
+    });
+  }
+
   async function loadEmployee() {
-    showMessage("Verifying employee credentials...");
+    showMessage("Restoring secure personnel session...");
 
-    const { data: sessionData, error: sessionError } =
-      await client.auth.getSession();
+    const session = await waitForInitialSession();
 
-    if (sessionError || !sessionData.session) {
+    if (!session) {
       window.location.href = "index.html";
       return;
     }
 
-    const user = sessionData.session.user;
+    showMessage("Verifying employee credentials...");
+
+    const user = session.user;
 
     const { data: employee, error } = await client
       .from("employees")
@@ -51,17 +90,26 @@
 
     if (error) {
       console.error("Employee lookup failed:", error);
-      showMessage("Unable to retrieve personnel records. Contact Administration.", true);
+      showMessage(
+        "Unable to retrieve personnel records. Contact Administration.",
+        true
+      );
       return;
     }
 
     if (!employee) {
-      showMessage("No employee record is linked to this account. Contact Administration.", true);
+      showMessage(
+        "No employee record is linked to this account. Contact Administration.",
+        true
+      );
       return;
     }
 
     if (employee.employment_status !== "active") {
-      showMessage("Account access is currently suspended. Contact Administration.", true);
+      showMessage(
+        "Account access is currently suspended. Contact Administration.",
+        true
+      );
       return;
     }
 
@@ -94,6 +142,9 @@
 
   loadEmployee().catch(error => {
     console.error("CERES dashboard error:", error);
-    showMessage("An unexpected network error occurred.", true);
+    showMessage(
+      "An unexpected network error occurred. Please refresh and try again.",
+      true
+    );
   });
 })();
