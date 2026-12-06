@@ -5,13 +5,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#090b0e">
-<title>CERES | Contribution Review</title>
+<title>CERES | Contribution Administration</title>
 
 <link rel="stylesheet" href="library.css">
 
 <style>
 .review-layout {
-  max-width: 1100px;
+  max-width: 1150px;
   margin: 35px auto;
   padding: 20px;
 }
@@ -28,13 +28,21 @@
   color: #929ba6;
   font-size: 13px;
 }
-.review-card {
+.section-heading {
+  margin: 35px 0 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #343a42;
+  font-size: 17px;
+  letter-spacing: 1.5px;
+}
+.review-card, .history-card {
   background: #11151a;
   border: 1px solid #303740;
   padding: 22px;
   margin-bottom: 18px;
+  overflow-wrap: anywhere;
 }
-.review-card h2 {
+.review-card h2, .history-card h2 {
   font-size: 18px;
   margin: 0 0 8px;
 }
@@ -43,7 +51,6 @@
   font-size: 12px;
   margin: 12px 0;
   line-height: 1.8;
-  overflow-wrap: anywhere;
 }
 .review-content {
   white-space: pre-wrap;
@@ -94,13 +101,40 @@
   margin: 15px 0;
   font-size: 13px;
   line-height: 1.6;
-  overflow-wrap: anywhere;
 }
 .empty-state {
   padding: 30px;
   border: 1px dashed #414953;
   color: #929ba6;
   text-align: center;
+}
+.notes-input {
+  width: 100%;
+  min-height: 85px;
+  resize: vertical;
+  box-sizing: border-box;
+  padding: 12px;
+  margin-top: 12px;
+  color: #e8edf2;
+  background: #090d12;
+  border: 1px solid #39434e;
+  font: inherit;
+}
+.history-decision {
+  display: inline-block;
+  padding: 5px 9px;
+  margin-bottom: 10px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  border: 1px solid #414953;
+}
+.history-decision.approved {
+  color: #8bd5a8;
+  border-color: #32734e;
+}
+.history-decision.rejected {
+  color: #ed9299;
+  border-color: #8c343e;
 }
 #image-viewer {
   display: none;
@@ -136,17 +170,21 @@
 
   <header class="review-header">
     <div class="muted">CERES INTERNAL NETWORK / ADMINISTRATION</div>
-    <h1>CONTRIBUTION REVIEW</h1>
-    <p>Review and authorize employee-submitted research material.</p>
+    <h1>CONTRIBUTION ADMINISTRATION</h1>
+    <p>Review, authorize, and inspect employee-submitted research material.</p>
   </header>
 
   <div id="status">Establishing secure session...</div>
 
   <button id="refresh-button" class="refresh-button" hidden>
-    REFRESH QUEUE
+    REFRESH DATA
   </button>
 
+  <h2 class="section-heading">PENDING CONTRIBUTIONS</h2>
   <section id="review-list"></section>
+
+  <h2 class="section-heading">REVIEW HISTORY</h2>
+  <section id="history-list"></section>
 
 </main>
 
@@ -164,6 +202,7 @@
 
   const status = document.getElementById("status");
   const list = document.getElementById("review-list");
+  const historyList = document.getElementById("history-list");
   const refreshButton = document.getElementById("refresh-button");
   const imageViewer = document.getElementById("image-viewer");
   const viewerImage = document.getElementById("viewer-image");
@@ -221,7 +260,7 @@
     }
 
     if (!sessionData.session) {
-      showStatus("ACCESS DENIED — Please sign in through the CERES login page first.");
+      showStatus("ACCESS DENIED — Please sign in through CERES Internal.");
       return;
     }
 
@@ -229,34 +268,35 @@
 
     showStatus("Verifying administrator authorization...");
 
-    // Verify the actual signed-in user through Supabase.
     const { data: adminCheck, error: adminError } =
       await client.rpc("is_ceres_admin");
 
     if (adminError) {
-      showStatus(
-        "ADMINISTRATOR VERIFICATION ERROR — " + adminError.message
-      );
+      showStatus("ADMINISTRATOR VERIFICATION ERROR — " + adminError.message);
       return;
     }
 
     if (adminCheck !== true) {
-      showStatus(
-        "ACCESS DENIED — Supabase reports that this signed-in account is not an administrator."
-      );
+      showStatus("ACCESS DENIED — Administrator authorization required.");
       return;
     }
 
     refreshButton.hidden = false;
-    showStatus("Administrator verified. Loading submissions...");
+    await loadAllData();
+  }
+
+  async function loadAllData() {
+    showStatus("Loading administration records...");
+    list.innerHTML = "";
+    historyList.innerHTML = "";
 
     await loadContributions();
+    await loadHistory();
+
+    showStatus("Administrator verified. Records loaded.");
   }
 
   async function loadContributions() {
-    list.innerHTML = "";
-    showStatus("Loading pending contributions...");
-
     const { data, error } = await client
       .from("project_contributions")
       .select(`
@@ -274,18 +314,15 @@
       .order("submitted_at", { ascending: true });
 
     if (error) {
-      showStatus("DATABASE ERROR — " + error.message);
+      list.textContent = "Unable to load submissions: " + error.message;
       return;
     }
 
     if (!data || data.length === 0) {
       list.innerHTML =
         '<div class="empty-state">NO PENDING CONTRIBUTIONS</div>';
-      showStatus("Administrator verified. Review queue is clear.");
       return;
     }
-
-    showStatus(data.length + " pending contribution(s) found.");
 
     for (const contribution of data) {
       await renderContribution(contribution);
@@ -303,13 +340,14 @@
       <div class="review-meta">
         TYPE: ${escapeHTML(item.contribution_type)}<br>
         EMPLOYEE RECORD: ${escapeHTML(item.employee_id)}<br>
-        SUBMITTED: ${escapeHTML(
-          new Date(item.submitted_at).toLocaleString()
-        )}
+        SUBMITTED: ${escapeHTML(new Date(item.submitted_at).toLocaleString())}
       </div>
 
       <div class="review-content"></div>
       <div class="review-images"></div>
+
+      <label class="muted">REVIEWER NOTES (OPTIONAL)</label>
+      <textarea class="notes-input" placeholder="Enter review notes..."></textarea>
 
       <div class="review-actions">
         <button class="approve">APPROVE</button>
@@ -340,10 +378,7 @@
           const img = document.createElement("img");
           img.src = image.signedUrl;
           img.alt = "Submitted evidence";
-          img.addEventListener("click", () =>
-            showImage(image.signedUrl)
-          );
-
+          img.addEventListener("click", () => showImage(image.signedUrl));
           imageContainer.appendChild(img);
         });
       }
@@ -361,25 +396,25 @@
   }
 
   async function reviewContribution(id, decision, card) {
+    const notes = card.querySelector(".notes-input").value.trim();
+
     const confirmation = decision === "approved"
-      ? "Approve this contribution? It will become visible to eligible employees."
-      : "Reject this contribution? It will remain hidden from employees.";
+      ? "Approve this contribution and record the decision in review history?"
+      : "Reject this contribution and record the decision in review history?";
 
     if (!window.confirm(confirmation)) return;
 
     const buttons = card.querySelectorAll("button");
     buttons.forEach(button => button.disabled = true);
 
-    const { data, error } = await client
-      .from("project_contributions")
-      .update({
-        status: decision,
-        reviewed_at: new Date().toISOString(),
-        reviewer_id: adminUser.id
-      })
-      .eq("id", id)
-      .eq("status", "pending")
-      .select("id");
+    const { data, error } = await client.rpc(
+      "review_project_contribution",
+      {
+        p_contribution_id: id,
+        p_decision: decision,
+        p_reviewer_notes: notes
+      }
+    );
 
     if (error) {
       alert("Review failed: " + error.message);
@@ -387,28 +422,94 @@
       return;
     }
 
-    if (!data || data.length === 0) {
-      alert("No contribution was updated. Refresh the queue and try again.");
+    if (!data) {
+      alert("The database did not return a review record.");
       buttons.forEach(button => button.disabled = false);
       return;
     }
 
+    alert("Decision successfully recorded in review history.");
     card.remove();
-    showStatus("Contribution successfully " + decision + ".");
 
     if (!list.querySelector(".review-card")) {
       list.innerHTML =
         '<div class="empty-state">NO PENDING CONTRIBUTIONS</div>';
     }
+
+    await loadHistory();
+    showStatus("Contribution " + decision + " and history recorded.");
   }
 
-  refreshButton.addEventListener("click", loadContributions);
+  async function loadHistory() {
+    const { data, error } = await client
+      .from("contribution_review_history")
+      .select(`
+        id,
+        document_code,
+        contribution_title,
+        employee_id,
+        reviewer_id,
+        decision,
+        reviewer_notes,
+        reviewed_at
+      `)
+      .order("reviewed_at", { ascending: false });
+
+    if (error) {
+      historyList.textContent = "Unable to load review history: " + error.message;
+      return;
+    }
+
+    historyList.innerHTML = "";
+
+    if (!data || data.length === 0) {
+      historyList.innerHTML =
+        '<div class="empty-state">NO REVIEW HISTORY YET</div>';
+      return;
+    }
+
+    data.forEach(record => {
+      const card = document.createElement("article");
+      card.className = "history-card";
+
+      const decisionClass = record.decision === "approved"
+        ? "approved"
+        : "rejected";
+
+      card.innerHTML = `
+        <span class="history-decision ${decisionClass}">
+          ${escapeHTML(record.decision.toUpperCase())}
+        </span>
+
+        <h2>${escapeHTML(record.contribution_title)}</h2>
+
+        <div class="review-meta">
+          PROJECT: ${escapeHTML(record.document_code)}<br>
+          EMPLOYEE RECORD: ${escapeHTML(record.employee_id)}<br>
+          REVIEWER ID: ${escapeHTML(record.reviewer_id)}<br>
+          REVIEWED: ${escapeHTML(new Date(record.reviewed_at).toLocaleString())}
+        </div>
+
+        <div class="review-content"></div>
+      `;
+
+      card.querySelector(".review-content").textContent =
+        record.reviewer_notes
+          ? "REVIEWER NOTES: " + record.reviewer_notes
+          : "No reviewer notes were provided.";
+
+      historyList.appendChild(card);
+    });
+  }
+
+  refreshButton.addEventListener("click", loadAllData);
 
   client.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_OUT" || !session) {
       adminUser = null;
       refreshButton.hidden = true;
       list.innerHTML = "";
+      historyList.innerHTML = "";
       showStatus("Session ended. Please sign in again.");
     }
   });
