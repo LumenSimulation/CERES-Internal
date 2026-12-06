@@ -106,6 +106,22 @@
   background: #080b0f;
 }
 
+.preview-item video,
+.gallery-item video {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  background: #050709;
+}
+
+.video-gallery-item {
+  grid-column: span 1;
+}
+
+.approved-video {
+  width: 100%;
+}
+
 .preview-caption,
 .gallery-caption {
   padding: 10px;
@@ -314,8 +330,8 @@
 
   <p>
     Authorized personnel may submit photographic evidence,
-    observations, research notes, questions, and proposals.
-    All submissions are subject to administrative review.
+    video recordings, observations, research notes, questions,
+    and proposals. All submissions are subject to administrative review.
   </p>
 
   <div class="contribution-panel">
@@ -363,6 +379,21 @@
     </label>
 
     <div id="image-preview" class="preview-grid"></div>
+
+    <label>VIDEO EVIDENCE</label>
+
+    <label class="upload-area" for="contribution-videos">
+      <strong>＋ SELECT VIDEO FILES</strong>
+      <small>Choose up to 3 videos · MP4 or WebM · 100 MB maximum each</small>
+      <input
+        id="contribution-videos"
+        type="file"
+        accept="video/mp4,video/webm,.mp4,.webm"
+        multiple
+      >
+    </label>
+
+    <div id="video-preview" class="preview-grid"></div>
 
     <button id="submit-contribution" class="contribution-submit" type="button">
       SUBMIT EVIDENCE FOR REVIEW
