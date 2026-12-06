@@ -114,7 +114,7 @@
       View research tasks and instructions assigned to your personnel record.
     </p>
 
-    <div id="message">Loading assignments...</div>
+    <div id="message">Restoring secure personnel session...</div>
     <div id="assignment-list"></div>
   </main>
 
@@ -125,10 +125,15 @@
       const message = document.getElementById("message");
       const list = document.getElementById("assignment-list");
 
+      const showMessage = (text, isError = false) => {
+        message.textContent = text;
+        message.style.color = isError ? "#ff8585" : "";
+      };
+
       if (!window.CERES_SUPABASE_URL ||
           !window.CERES_SUPABASE_KEY ||
           !window.supabase?.createClient) {
-        message.textContent = "Unable to connect to the CERES network.";
+        showMessage("Unable to connect to the CERES network.", true);
         return;
       }
 
@@ -137,28 +142,80 @@
         window.CERES_SUPABASE_KEY
       );
 
-      async function loadAssignments() {
-        const { data: sessionData, error: sessionError } =
-          await client.auth.getSession();
+      // Wait until Supabase has restored the saved login session.
+      function waitForInitialSession() {
+        return new Promise((resolve, reject) => {
+          let settled = false;
+          let subscription;
 
-        if (sessionError || !sessionData.session) {
+          const finish = (session, error = null) => {
+            if (settled) return;
+            settled = true;
+
+            window.clearTimeout(timeout);
+            subscription?.unsubscribe();
+
+            if (error) reject(error);
+            else resolve(session);
+          };
+
+          const timeout = window.setTimeout(async () => {
+            try {
+              const { data, error } = await client.auth.getSession();
+              finish(data?.session ?? null, error);
+            } catch (error) {
+              finish(null, error);
+            }
+          }, 10000);
+
+          const { data } = client.auth.onAuthStateChange(
+            (event, session) => {
+              if (event === "INITIAL_SESSION") {
+                finish(session);
+              }
+            }
+          );
+
+          subscription = data.subscription;
+        });
+      }
+
+      async function loadAssignments() {
+        showMessage("Restoring secure personnel session...");
+
+        const session = await waitForInitialSession();
+
+        if (!session) {
           window.location.href = "index.html";
           return;
         }
 
-        const user = sessionData.session.user;
+        showMessage("Verifying personnel record...");
 
         const { data: employee, error: employeeError } = await client
           .from("employees")
           .select("id")
-          .eq("auth_user_id", user.id)
+          .eq("auth_user_id", session.user.id)
           .maybeSingle();
 
-        if (employeeError || !employee) {
-          message.textContent =
-            "Personnel record could not be verified.";
+        if (employeeError) {
+          console.error("Employee lookup failed:", employeeError);
+          showMessage(
+            "Unable to verify personnel records. Please try again.",
+            true
+          );
           return;
         }
+
+        if (!employee) {
+          showMessage(
+            "No employee record is linked to this account. Contact Administration.",
+            true
+          );
+          return;
+        }
+
+        showMessage("Retrieving assigned tasks...");
 
         const { data: assignments, error } = await client
           .from("assignments")
@@ -167,19 +224,24 @@
           .order("created_at", { ascending: false });
 
         if (error) {
-          console.error(error);
-          message.textContent =
-            "Unable to retrieve assignments. Contact Administration.";
+          console.error("Assignment lookup failed:", error);
+          showMessage(
+            "Unable to retrieve assignments. Contact Administration.",
+            true
+          );
           return;
         }
 
-        message.textContent = "";
+        list.replaceChildren();
 
         if (!assignments || assignments.length === 0) {
-          message.textContent =
-            "No assignments have been issued to your personnel record.";
+          showMessage(
+            "No assignments have been issued to your personnel record."
+          );
           return;
         }
+
+        showMessage("");
 
         assignments.forEach(task => {
           const card = document.createElement("article");
@@ -198,7 +260,8 @@
 
           const status = document.createElement("span");
           status.className = "status";
-          status.textContent = task.status.replaceAll("_", " ").toUpperCase();
+          status.textContent =
+            task.status.replaceAll("_", " ").toUpperCase();
 
           const due = document.createElement("span");
           due.textContent = task.due_date
@@ -212,8 +275,11 @@
       }
 
       loadAssignments().catch(error => {
-        console.error(error);
-        message.textContent = "An unexpected network error occurred.";
+        console.error("CERES assignments error:", error);
+        showMessage(
+          "An unexpected network error occurred. Please refresh and try again.",
+          true
+        );
       });
     })();
   </script>
