@@ -8,14 +8,11 @@
   const protectedContent = $("protected-content");
 
   const IMAGE_BUCKET = "project-contributions";
-  const VIDEO_BUCKET = "project-videos";
   const PROJECT_CODE = "CERES-BIO-001";
 
   const MAX_IMAGES = 5;
   const MAX_IMAGE_SIZE = 8 * 1024 * 1024;
-
   const MAX_VIDEOS = 3;
-  const MAX_VIDEO_SIZE = 100 * 1024 * 1024;
 
   const ALLOWED_IMAGE_TYPES = [
     "image/jpeg",
@@ -24,17 +21,11 @@
     "image/gif"
   ];
 
-  const ALLOWED_VIDEO_TYPES = [
-    "video/mp4",
-    "video/webm"
-  ];
-
   let client;
   let currentEmployee = null;
 
   let selectedImages = [];
-  let selectedVideos = [];
-
+  let selectedVideoUrls = [];
   let previewUrls = [];
 
   function showAccessMessage(message) {
@@ -182,6 +173,101 @@
     });
   }
 
+  function getYouTubeVideoId(value) {
+    try {
+      const url = new URL(value.trim());
+
+      const host = url.hostname.toLowerCase().replace(/^www\./, "");
+      let videoId = null;
+
+      if (host === "youtu.be") {
+        videoId = url.pathname.split("/").filter(Boolean)[0];
+      } else if (
+        host === "youtube.com" ||
+        host === "m.youtube.com" ||
+        host === "youtube-nocookie.com"
+      ) {
+        if (url.pathname === "/watch") {
+          videoId = url.searchParams.get("v");
+        } else {
+          const match = url.pathname.match(
+            /^\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]+)/
+          );
+
+          if (match) videoId = match[1];
+        }
+      }
+
+      if (!videoId || !/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+        return null;
+      }
+
+      return videoId;
+    } catch {
+      return null;
+    }
+  }
+
+  function getVideoUrlsFromInput() {
+    const field = $("contribution-video-links");
+
+    if (!field) {
+      return {
+        urls: [],
+        error: "The YouTube link field is missing from the page."
+      };
+    }
+
+    const entries = field.value
+      .split(/\r?\n/)
+      .map(value => value.trim())
+      .filter(Boolean);
+
+    if (entries.length > MAX_VIDEOS) {
+      return {
+        urls: [],
+        error: `Maximum ${MAX_VIDEOS} YouTube links per submission.`
+      };
+    }
+
+    const urls = [];
+    const seen = new Set();
+
+    for (const entry of entries) {
+      const videoId = getYouTubeVideoId(entry);
+
+      if (!videoId) {
+        return {
+          urls: [],
+          error: `This does not appear to be a valid YouTube link: ${entry}`
+        };
+      }
+
+      if (!seen.has(videoId)) {
+        seen.add(videoId);
+        urls.push(`https://www.youtube.com/watch?v=${videoId}`);
+      }
+    }
+
+    return { urls, error: null };
+  }
+
+  function createYouTubeEmbed(videoId, className = "") {
+    const iframe = document.createElement("iframe");
+
+    iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}`;
+    iframe.title = "CERES YouTube video evidence";
+    iframe.loading = "lazy";
+    iframe.allow =
+      "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+
+    if (className) iframe.className = className;
+
+    return iframe;
+  }
+
   function clearPreviews() {
     previewUrls.forEach(url => URL.revokeObjectURL(url));
     previewUrls = [];
@@ -190,28 +276,16 @@
     $("video-preview")?.replaceChildren();
   }
 
-  function createPreviewCard(file, index, type) {
+  function createImagePreview(file, index) {
     const url = URL.createObjectURL(file);
     previewUrls.push(url);
 
     const card = document.createElement("div");
     card.className = "preview-item";
 
-    if (type === "image") {
-      const image = document.createElement("img");
-      image.src = url;
-      image.alt = "Selected evidence preview";
-
-      card.appendChild(image);
-    } else {
-      const video = document.createElement("video");
-      video.src = url;
-      video.controls = true;
-      video.preload = "metadata";
-      video.className = "video-preview-player";
-
-      card.appendChild(video);
-    }
+    const image = document.createElement("img");
+    image.src = url;
+    image.alt = "Selected evidence preview";
 
     const caption = document.createElement("div");
     caption.className = "preview-caption";
@@ -223,17 +297,49 @@
     remove.textContent = "REMOVE";
 
     remove.addEventListener("click", () => {
-      if (type === "image") {
-        selectedImages.splice(index, 1);
-      } else {
-        selectedVideos.splice(index, 1);
+      selectedImages.splice(index, 1);
+      renderPreviews();
+    });
+
+    card.append(image, caption, remove);
+    return card;
+  }
+
+  function createVideoPreview(url, index) {
+    const videoId = getYouTubeVideoId(url);
+    const card = document.createElement("div");
+
+    card.className = "preview-item video-link-preview";
+
+    card.appendChild(createYouTubeEmbed(videoId, "video-preview-player"));
+
+    const caption = document.createElement("div");
+    caption.className = "preview-caption";
+    caption.textContent = `YOUTUBE VIDEO ${index + 1}`;
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "OPEN ON YOUTUBE";
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove-image";
+    remove.textContent = "REMOVE";
+
+    remove.addEventListener("click", () => {
+      selectedVideoUrls.splice(index, 1);
+
+      const field = $("contribution-video-links");
+      if (field) {
+        field.value = selectedVideoUrls.join("\n");
       }
 
       renderPreviews();
     });
 
-    card.append(caption, remove);
-
+    card.append(caption, link, remove);
     return card;
   }
 
@@ -241,13 +347,15 @@
     clearPreviews();
 
     selectedImages.forEach((file, index) => {
-      const card = createPreviewCard(file, index, "image");
-      $("image-preview")?.appendChild(card);
+      $("image-preview")?.appendChild(
+        createImagePreview(file, index)
+      );
     });
 
-    selectedVideos.forEach((file, index) => {
-      const card = createPreviewCard(file, index, "video");
-      $("video-preview")?.appendChild(card);
+    selectedVideoUrls.forEach((url, index) => {
+      $("video-preview")?.appendChild(
+        createVideoPreview(url, index)
+      );
     });
   }
 
@@ -284,60 +392,27 @@
     renderPreviews();
     event.target.value = "";
 
-    setMessage(
-      `${selectedImages.length} image(s) selected.`
-    );
+    setMessage(`${selectedImages.length} image(s) selected.`);
   }
 
-  function getVideoType(file) {
-    if (ALLOWED_VIDEO_TYPES.includes(file.type)) {
-      return file.type;
-    }
+  function handleVideoLinksInput() {
+    const result = getVideoUrlsFromInput();
 
-    const extension = file.name.split(".").pop().toLowerCase();
-
-    if (extension === "mp4") return "video/mp4";
-    if (extension === "webm") return "video/webm";
-
-    return null;
-  }
-
-  function handleVideoSelection(event) {
-    const files = Array.from(event.target.files || []);
-
-    if (files.length > MAX_VIDEOS) {
-      setMessage(`Maximum ${MAX_VIDEOS} videos per submission.`, "error");
-      event.target.value = "";
+    if (result.error) {
+      selectedVideoUrls = [];
+      $("video-preview")?.replaceChildren();
+      setMessage(result.error, "error");
       return;
     }
 
-    for (const file of files) {
-      if (!getVideoType(file)) {
-        setMessage(
-          "Unsupported video format. Use MP4 or WebM.",
-          "error"
-        );
-        event.target.value = "";
-        return;
-      }
-
-      if (file.size > MAX_VIDEO_SIZE) {
-        setMessage(
-          `${file.name} exceeds the 100 MB video limit.`,
-          "error"
-        );
-        event.target.value = "";
-        return;
-      }
-    }
-
-    selectedVideos = files;
+    selectedVideoUrls = result.urls;
     renderPreviews();
-    event.target.value = "";
 
-    setMessage(
-      `${selectedVideos.length} video(s) selected.`
-    );
+    if (selectedVideoUrls.length > 0) {
+      setMessage(`${selectedVideoUrls.length} YouTube video(s) ready.`);
+    } else {
+      setMessage("YouTube video links cleared.");
+    }
   }
 
   function formatDate(value) {
@@ -346,12 +421,6 @@
       month: "short",
       year: "numeric"
     }).format(new Date(value)).toUpperCase();
-  }
-
-  function safeFileName(name) {
-    return name
-      .replace(/[^a-zA-Z0-9._-]/g, "_")
-      .slice(-100);
   }
 
   async function uploadImages() {
@@ -383,31 +452,6 @@
     return paths;
   }
 
-  async function uploadVideos() {
-    const paths = [];
-
-    for (const file of selectedVideos) {
-      const contentType = getVideoType(file);
-      const extension = contentType === "video/webm" ? "webm" : "mp4";
-
-      const path =
-        `${currentEmployee.id}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
-
-      const { error } = await client.storage
-        .from(VIDEO_BUCKET)
-        .upload(path, file, {
-          contentType,
-          upsert: false
-        });
-
-      if (error) throw error;
-
-      paths.push(path);
-    }
-
-    return paths;
-  }
-
   async function submitContribution() {
     const button = $("submit-contribution");
 
@@ -421,8 +465,18 @@
       return;
     }
 
-    if (selectedImages.length === 0 && selectedVideos.length === 0) {
-      setMessage("Please select at least one image or video.", "error");
+    const videoResult = getVideoUrlsFromInput();
+
+    if (videoResult.error) {
+      setMessage(videoResult.error, "error");
+      $("contribution-video-links")?.focus();
+      return;
+    }
+
+    selectedVideoUrls = videoResult.urls;
+
+    if (selectedImages.length === 0 && selectedVideoUrls.length === 0) {
+      setMessage("Please provide at least one image or YouTube video link.", "error");
       return;
     }
 
@@ -431,18 +485,17 @@
       return;
     }
 
-    if (selectedVideos.length > MAX_VIDEOS) {
-      setMessage(`Maximum ${MAX_VIDEOS} videos per submission.`, "error");
+    if (selectedVideoUrls.length > MAX_VIDEOS) {
+      setMessage(`Maximum ${MAX_VIDEOS} YouTube links per submission.`, "error");
       return;
     }
 
     button.disabled = true;
-    button.textContent = "UPLOADING EVIDENCE...";
-    setMessage("Uploading your evidence to the secure CERES archive...");
+    button.textContent = "SUBMITTING EVIDENCE...";
+    setMessage("Submitting your evidence to the secure CERES archive...");
 
     try {
       const imagePaths = await uploadImages();
-      const videoPaths = await uploadVideos();
 
       const { error } = await client
         .from("project_contributions")
@@ -453,7 +506,7 @@
           title,
           content,
           image_paths: imagePaths,
-          video_paths: videoPaths,
+          video_urls: selectedVideoUrls,
           status: "pending"
         });
 
@@ -466,8 +519,11 @@
       $("contribution-content").value = "";
       $("contribution-type").value = "Observation";
 
+      const videoField = $("contribution-video-links");
+      if (videoField) videoField.value = "";
+
       selectedImages = [];
-      selectedVideos = [];
+      selectedVideoUrls = [];
       clearPreviews();
 
       setMessage(
@@ -476,7 +532,7 @@
       );
 
     } catch (error) {
-      console.error("Evidence upload error:", error);
+      console.error("Evidence submission error:", error);
 
       setMessage(
         error.message
@@ -515,7 +571,6 @@
 
   async function loadApprovedContributions() {
     const container = $("approved-contributions");
-
     container.replaceChildren();
 
     const { data, error } = await client
@@ -526,7 +581,7 @@
         title,
         content,
         image_paths,
-        video_paths,
+        video_urls,
         submitted_at
       `)
       .eq("document_code", PROJECT_CODE)
@@ -554,16 +609,10 @@
     }
 
     const allImagePaths = data.flatMap(entry => entry.image_paths || []);
-    const allVideoPaths = data.flatMap(entry => entry.video_paths || []);
 
     const imageUrls = await getSignedUrls(
       IMAGE_BUCKET,
       allImagePaths
-    );
-
-    const videoUrls = await getSignedUrls(
-      VIDEO_BUCKET,
-      allVideoPaths
     );
 
     data.forEach(entry => {
@@ -609,25 +658,22 @@
         gallery.appendChild(imageCard);
       });
 
-      (entry.video_paths || []).forEach(path => {
-        const url = videoUrls[path];
-        if (!url) return;
+      (entry.video_urls || []).forEach(url => {
+        const videoId = getYouTubeVideoId(url);
+        if (!videoId) return;
 
         const videoCard = document.createElement("div");
         videoCard.className = "gallery-item video-gallery-item";
 
-        const video = document.createElement("video");
-        video.src = url;
-        video.controls = true;
-        video.preload = "metadata";
-        video.className = "approved-video";
-        video.setAttribute("aria-label", "Approved CERES video evidence");
+        videoCard.appendChild(
+          createYouTubeEmbed(videoId, "approved-video")
+        );
 
         const caption = document.createElement("div");
         caption.className = "gallery-caption";
         caption.textContent = "APPROVED VIDEO EVIDENCE";
 
-        videoCard.append(video, caption);
+        videoCard.appendChild(caption);
         gallery.appendChild(videoCard);
       });
 
@@ -720,9 +766,9 @@
         handleImageSelection
       );
 
-      $("contribution-videos")?.addEventListener(
-        "change",
-        handleVideoSelection
+      $("contribution-video-links")?.addEventListener(
+        "input",
+        handleVideoLinksInput
       );
 
       $("submit-contribution").addEventListener(
