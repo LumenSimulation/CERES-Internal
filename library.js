@@ -90,16 +90,14 @@ function filterRecords() {
 
     card.style.display = visible ? "flex" : "none";
 
-    if (visible) {
-      count++;
-    }
+    if (visible) count++;
   });
 
   resultCount.textContent =
     `Showing ${count} indexed record${count === 1 ? "" : "s"}`;
 
   empty.hidden = count !== 0;
-  empty.style.display = count === 0 ? "block" : "none";
+  empty.style.display = count === 0 ? "none" : "block";
 }
 
 search.addEventListener("input", filterRecords);
@@ -112,6 +110,44 @@ reset.addEventListener("click", () => {
   department.value = "all";
   filterRecords();
 });
+
+// SIDEBAR CATEGORY NAVIGATION
+
+function openCategory(type) {
+  search.value = "";
+  department.value = "all";
+  category.value = type;
+
+  filterRecords();
+
+  const recordsSection = document.querySelector(".records-section");
+
+  if (recordsSection) {
+    recordsSection.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
+}
+
+const incidentLink = document.querySelector('.nav[href="#incidents"]');
+const archiveLink = document.querySelector('.nav[href="#archives"]');
+
+if (incidentLink) {
+  incidentLink.addEventListener("click", event => {
+    event.preventDefault();
+    openCategory("incident");
+  });
+}
+
+if (archiveLink) {
+  archiveLink.addEventListener("click", event => {
+    event.preventDefault();
+    openCategory("archive");
+  });
+}
+
+// RECORD PREVIEWS
 
 const modal = document.getElementById("modal");
 
