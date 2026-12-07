@@ -106,20 +106,17 @@
   background: #080b0f;
 }
 
-.preview-item video,
-.gallery-item video {
+.preview-item iframe,
+.gallery-item iframe {
   display: block;
   width: 100%;
-  max-height: 240px;
+  aspect-ratio: 16 / 9;
+  border: 0;
   background: #050709;
 }
 
 .video-gallery-item {
-  grid-column: span 1;
-}
-
-.approved-video {
-  width: 100%;
+  grid-column: span 2;
 }
 
 .preview-caption,
@@ -206,6 +203,34 @@
   font: 12px monospace;
 }
 
+.video-link-help {
+  margin: 10px 0;
+  color: #8995a2;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.video-link-help strong {
+  color: #c3d2df;
+}
+
+.video-link-field {
+  min-height: 90px;
+  resize: vertical;
+  font-family: monospace !important;
+}
+
+.video-link-preview {
+  grid-column: span 2;
+}
+
+.video-link-preview a {
+  display: inline-block;
+  margin: 0 10px 12px;
+  color: #9bbbd5;
+  font-size: 11px;
+}
+
 @media (max-width: 600px) {
   .contribution-panel {
     padding: 14px;
@@ -214,6 +239,11 @@
   .preview-grid,
   .approved-gallery {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .video-gallery-item,
+  .video-link-preview {
+    grid-column: span 2;
   }
 }
 </style>
@@ -380,18 +410,21 @@
 
     <div id="image-preview" class="preview-grid"></div>
 
-    <label>VIDEO EVIDENCE</label>
+    <label for="contribution-video-links">VIDEO EVIDENCE / YOUTUBE LINKS</label>
 
-    <label class="upload-area" for="contribution-videos">
-      <strong>＋ SELECT VIDEO FILES</strong>
-      <small>Choose up to 3 videos · MP4 or WebM · 100 MB maximum each</small>
-      <input
-        id="contribution-videos"
-        type="file"
-        accept="video/mp4,video/webm,.mp4,.webm"
-        multiple
-      >
-    </label>
+    <p class="video-link-help">
+      Paste up to <strong>3 YouTube video links</strong>, one per line.
+      Unlisted videos are accepted. Videos will be embedded in the record
+      after administrative approval.
+    </p>
+
+    <textarea
+      id="contribution-video-links"
+      class="video-link-field"
+      maxlength="1500"
+      placeholder="https://www.youtube.com/watch?v=...
+https://youtu.be/..."
+    ></textarea>
 
     <div id="video-preview" class="preview-grid"></div>
 
