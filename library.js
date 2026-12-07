@@ -1,6 +1,8 @@
 
 "use strict";
 
+// CERES RESEARCH LIBRARY
+
 const records = {
   bio001: {
     type: "PROJECT FILE",
@@ -8,7 +10,7 @@ const records = {
     title: "Perpetual Vessel",
     status: "ACTIVE",
     classification: "INTERNAL / LEVEL 02",
-    description: "Investigation into a vessel exhibiting continuous reproduction of introduced liquid material. Current work focuses on volume measurement, material consistency, and controlled observation."
+    description: "Investigation into a vessel exhibiting continuous reproduction of introduced liquid material."
   },
   chem014: {
     type: "EXPERIMENT RECORD",
@@ -16,7 +18,7 @@ const records = {
     title: "Reaction Threshold Analysis",
     status: "UNDER REVIEW",
     classification: "INTERNAL / LEVEL 02",
-    description: "Controlled observation series examining anomalous reaction thresholds in a sealed sample. Supporting measurements and procedural notes are withheld in this preview."
+    description: "Controlled observation series examining anomalous reaction thresholds in a sealed sample."
   },
   eng006: {
     type: "PROJECT FILE",
@@ -24,15 +26,15 @@ const records = {
     title: "Resonance Chamber",
     status: "ACTIVE",
     classification: "INTERNAL / LEVEL 02",
-    description: "Development of an isolated testing environment for sustained structural resonance. Engineering notes and chamber schematics are maintained in the full record."
+    description: "Development of an isolated testing environment for sustained structural resonance."
   },
   comp003: {
     type: "INCIDENT REPORT",
     id: "CERES-COMP-003",
     title: "Unprompted Process Execution",
     status: "CLOSED",
-    classification: "INTERNAL / LEVEL 02",
-    description: "Internal report concerning process activity outside scheduled computational testing. The report includes a timeline, system observations, and corrective actions."
+    classification: "INTERNAL / LEVEL 03",
+    description: "Internal report concerning process activity outside scheduled computational testing."
   },
   admin1987: {
     type: "ARCHIVED DOCUMENT",
@@ -40,17 +42,19 @@ const records = {
     title: "Founding Charter — Extract",
     status: "ARCHIVED",
     classification: "INTERNAL / LEVEL 02",
-    description: "Selected portions of the original organizational charter. Several sections have been withheld from this extract pending archival review."
+    description: "Selected portions of the original organizational charter. Several sections remain withheld."
   },
   restricted: {
     type: "RESTRICTED RECORD",
     id: "CERES-BIO-000",
     title: "Record Title Withheld",
-    status: "ACCESS RESTRICTED",
-    classification: "LEVEL 04 OR HIGHER",
-    description: "This record is not available under the demonstration account. An access request would be routed to a human authorization reviewer in a fully implemented system."
+    status: "RESTRICTED",
+    classification: "RESTRICTED / LEVEL 04+",
+    description: "Record metadata is partially available. Contents require elevated authorization."
   }
 };
+
+// PAGE ELEMENTS
 
 const search = document.getElementById("search");
 const category = document.getElementById("category");
@@ -60,10 +64,12 @@ const resultCount = document.getElementById("result-count");
 const empty = document.getElementById("empty");
 const reset = document.getElementById("reset");
 
+// FILTER RECORDS
+
 function filterRecords() {
   const query = search.value.trim().toLowerCase();
-  const selectedType = category.value;
-  const selectedDepartment = department.value;
+  const selectedType = category.value.toLowerCase();
+  const selectedDepartment = department.value.toLowerCase();
 
   let count = 0;
 
@@ -80,11 +86,11 @@ function filterRecords() {
 
     const matchesType =
       selectedType === "all" ||
-      type === selectedType.toLowerCase();
+      type === selectedType;
 
     const matchesDepartment =
       selectedDepartment === "all" ||
-      dept === selectedDepartment.toLowerCase();
+      dept === selectedDepartment;
 
     const visible = matchesText && matchesType && matchesDepartment;
 
@@ -100,14 +106,19 @@ function filterRecords() {
   empty.style.display = count === 0 ? "none" : "block";
 }
 
+// SEARCH AND DROPDOWN EVENTS
+
 search.addEventListener("input", filterRecords);
 category.addEventListener("change", filterRecords);
 department.addEventListener("change", filterRecords);
+
+// RESET FILTERS
 
 reset.addEventListener("click", () => {
   search.value = "";
   category.value = "all";
   department.value = "all";
+
   filterRecords();
 });
 
@@ -130,22 +141,26 @@ function openCategory(type) {
   }
 }
 
-const incidentLink = document.querySelector('.nav[href="#incidents"]');
-const archiveLink = document.querySelector('.nav[href="#archives"]');
+document.querySelectorAll(".sidebar .nav").forEach(link => {
+  link.addEventListener("click", event => {
+    const destination = link.getAttribute("href");
 
-if (incidentLink) {
-  incidentLink.addEventListener("click", event => {
-    event.preventDefault();
-    openCategory("incident");
-  });
-}
+    if (destination === "#incidents") {
+      event.preventDefault();
+      openCategory("incident");
+    }
 
-if (archiveLink) {
-  archiveLink.addEventListener("click", event => {
-    event.preventDefault();
-    openCategory("archive");
+    if (destination === "#archives") {
+      event.preventDefault();
+      openCategory("archive");
+    }
+
+    if (destination === "#projects") {
+      event.preventDefault();
+      openCategory("project");
+    }
   });
-}
+});
 
 // RECORD PREVIEWS
 
@@ -177,6 +192,8 @@ document.querySelectorAll(".open-record").forEach(button => {
   });
 });
 
+// CLOSE MODAL
+
 document.getElementById("close-modal").addEventListener("click", () => {
   modal.hidden = true;
 });
@@ -192,5 +209,7 @@ document.addEventListener("keydown", event => {
     modal.hidden = true;
   }
 });
+
+// INITIALIZE
 
 filterRecords();
