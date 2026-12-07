@@ -96,12 +96,17 @@
   margin: 18px 0;
 }
 
-.review-videos video {
+.review-videos iframe {
   display: block;
   width: 100%;
-  max-height: 300px;
-  background: #050709;
+  aspect-ratio: 16 / 9;
   border: 1px solid #424a54;
+  background: #050709;
+}
+
+.review-videos a {
+  color: #9bbbd5;
+  font-size: 12px;
 }
 
 .review-actions {
@@ -284,6 +289,56 @@
     viewerImage.src = "";
   }
 
+  function getYouTubeId(value) {
+    try {
+      const url = new URL(value);
+      const host = url.hostname.toLowerCase().replace(/^www\./, "");
+      let id = "";
+
+      if (host === "youtu.be") {
+        id = url.pathname.split("/").filter(Boolean)[0] || "";
+      } else if (
+        host === "youtube.com" ||
+        host === "m.youtube.com" ||
+        host === "youtube-nocookie.com"
+      ) {
+        if (url.pathname === "/watch") {
+          id = url.searchParams.get("v") || "";
+        } else {
+          const parts = url.pathname.split("/").filter(Boolean);
+
+          if (
+            parts.length >= 2 &&
+            ["embed", "shorts", "live"].includes(parts[0])
+          ) {
+            id = parts[1];
+          }
+        }
+      }
+
+      return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function createYouTubePlayer(videoId) {
+    const iframe = document.createElement("iframe");
+
+    iframe.src =
+      "https://www.youtube-nocookie.com/embed/" +
+      encodeURIComponent(videoId);
+
+    iframe.title = "Submitted YouTube video evidence";
+    iframe.loading = "lazy";
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    iframe.allow =
+      "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    iframe.allowFullscreen = true;
+
+    return iframe;
+  }
+
   document.getElementById("close-viewer")
     .addEventListener("click", closeImage);
 
@@ -352,7 +407,7 @@
         title,
         content,
         image_paths,
-        video_paths,
+        video_urls,
         status,
         submitted_at,
         employee_id
@@ -395,7 +450,7 @@
       <div class="evidence-heading">IMAGE EVIDENCE</div>
       <div class="review-images"></div>
 
-      <div class="evidence-heading">VIDEO EVIDENCE</div>
+      <div class="evidence-heading">YOUTUBE VIDEO EVIDENCE</div>
       <div class="review-videos"></div>
 
       <label class="muted">REVIEWER NOTES (OPTIONAL)</label>
@@ -440,32 +495,38 @@
     }
 
     const videoContainer = card.querySelector(".review-videos");
-    const videoPaths = Array.isArray(item.video_paths)
-      ? item.video_paths
+    const videoUrls = Array.isArray(item.video_urls)
+      ? item.video_urls
       : [];
 
-    if (videoPaths.length > 0) {
-      const { data: signedVideos, error: videoError } =
-        await client.storage
-          .from("project-videos")
-          .createSignedUrls(videoPaths, 3600);
+    if (videoUrls.length > 0) {
+      let validVideos = 0;
 
-      if (videoError) {
+      videoUrls.forEach(videoUrl => {
+        const videoId = getYouTubeId(videoUrl);
+
+        if (!videoId) return;
+
+        validVideos++;
+
+        const wrapper = document.createElement("div");
+        wrapper.appendChild(createYouTubePlayer(videoId));
+
+        const link = document.createElement("a");
+        link.href = "https://www.youtube.com/watch?v=" +
+          encodeURIComponent(videoId);
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "OPEN ORIGINAL VIDEO";
+
+        wrapper.appendChild(link);
+        videoContainer.appendChild(wrapper);
+      });
+
+      if (validVideos === 0) {
         videoContainer.textContent =
-          "Video preview unavailable: " + videoError.message;
-      } else if (signedVideos) {
-        signedVideos.forEach(video => {
-          if (!video.signedUrl) return;
-
-          const player = document.createElement("video");
-          player.controls = true;
-          player.preload = "metadata";
-          player.playsInline = true;
-          player.src = video.signedUrl;
-          player.setAttribute("aria-label", "Submitted video evidence");
-
-          videoContainer.appendChild(player);
-        });
+          "No valid YouTube video links were found.";
+        videoContainer.classList.add("muted");
       }
     } else {
       videoContainer.textContent = "No videos submitted.";
@@ -567,7 +628,7 @@
 
       card.innerHTML = `
         <span class="history-decision ${decisionClass}">
-          ${escapeHTML(record.decision.toUpperCase())}
+          ${escapeHTML(String(record.decision).toUpperCase())}
         </span>
 
         <h2>${escapeHTML(record.contribution_title)}</h2>
